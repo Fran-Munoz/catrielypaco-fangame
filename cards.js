@@ -2532,7 +2532,12 @@
     g.r(9, y0 + 58, CW - 18, 1, P.line);
     dots(g, RARITIES[rar].stars, 4, 9, y0 + 63, P.ink, P.line);
     T(g, card.serial, CW - 9, y0 + 62, P.mute, { align: "right" });
-    T(g, "@" + clean(card.username, 16), 9, y0 + 72, P.blueDk);
+    {
+      // el usuario completo (hasta 30 letras, como Instagram): si es largo se
+      // juntan un poco las letras para que quepa sin cortarse
+      const u = "@" + clean(card.username, 30);
+      T(g, u, 9, y0 + 72, P.blueDk, { spacing: u.length > 29 ? 0 : 1 });
+    }
   }
 
   /* ===== REVERSO ===== */
@@ -2633,7 +2638,7 @@
     head(ML, y, W, "TU FICHA");
     y += 9;
     const rows = [
-      ["USUARIO", "@" + clean(card.username, 19)],
+      ["USUARIO", "@" + clean(card.username, 30)],
       ["NOMBRE", clean(card.name, 21)],
       [
         "TIPO",
@@ -2647,13 +2652,24 @@
     ];
     const LW = 31,
       RH = 11;
+    // Si el usuario no cabe en una línea, se parte en dos y la fila crece
+    const MAXC = 20,
+      uLines =
+        rows[0][1].length > MAXC
+          ? [rows[0][1].slice(0, MAXC), rows[0][1].slice(MAXC)]
+          : [rows[0][1]],
+      extra = uLines.length > 1 ? 7 : 0;
+    let ry = y;
     rows.forEach((r, k) => {
-      box(ML, y + k * RH - (k ? 0 : 0), W, RH + 1);
-      g.r(ML + LW, y + k * RH, 1, RH + 1, K);
-      T(g, r[0], ML + 3, y + k * RH + 3, P.mute);
-      T(g, r[1], ML + LW + 4, y + k * RH + 3, K);
+      const h = RH + (k === 0 ? extra : 0);
+      box(ML, ry, W, h + 1);
+      g.r(ML + LW, ry, 1, h + 1, K);
+      T(g, r[0], ML + 3, ry + 3, P.mute);
+      if (k === 0) uLines.forEach((ln, i) => T(g, ln, ML + LW + 4, ry + 3 + i * 7, K));
+      else T(g, r[1], ML + LW + 4, ry + 3, K);
+      ry += h;
     });
-    y += rows.length * RH + 5;
+    y = ry + 5;
     // caja: certificado con sello + reglas
     const SW = 54;
     g.r(ML, y, SW, 9, K);
@@ -2662,7 +2678,7 @@
     box(ML + SW, y, W - SW, 9);
     T(g, "REGLAS", ML + SW + 3, y + 2, P.mute);
     const by = y + 9,
-      bh = 66;
+      bh = 66 - extra; // la caja de reglas cede el espacio que gana el usuario
     box(ML, by, SW, bh);
     box(ML + SW, by, W - SW, bh);
     stamp(g, ML + SW / 2, by + 33);
@@ -2683,6 +2699,10 @@
     barcode(g, 66, fy, MR - 66, 12, card.serial + card.username, K);
     T(g, card.serial, MR, fy + 15, P.mute, { align: "right" });
     dots(g, RARITIES[rar].stars, 4, ML, fy + 19, K, P.line);
+    // crédito del creador, chiquito al pie del reverso
+    T(g, "POR @PANCHAGATOFLOREADO", CW / 2, fy + 28, P.mute, {
+      align: "center",
+    });
   }
 
   /* ===== Efectos de rareza (suaves, sobre papel claro) ===== */
@@ -2876,7 +2896,7 @@
       sceneId,
       rarity,
       seed,
-      username: clean(o.username || "ANON", 16),
+      username: clean(o.username || "ANON", 30),
       name: clean(o.name || o.username || "ESPÍRITU", 22),
       date: new Date().toISOString(),
       serial: "FS-" + code,
@@ -2899,21 +2919,33 @@
     return canvas;
   }
 
-  // Imagen para historias de Instagram: 1080 x 1920 con fondo decorado
-  function storyCanvas(card, o) {
-    o = o || {};
-    const S = 6,
-      W = 180,
-      H = 320;
-    const c = mk(W * S, H * S),
+  // Instante con brillo visible para las imágenes fijas (en t=0 el destello
+  // queda fuera de la carta y las rarezas se verían como una normal)
+  const STILL_T = 2.5;
+  function stillT(card, o) {
+    if (o && o.t != null) return o.t;
+    return card.rarity === "normal" ? 0 : STILL_T;
+  }
+
+  /* ----- Imagen para historias de Instagram: 1080 x 1920 con fondo decorado ----- */
+  const SW = 180,
+    SH = 320,
+    SS = 6;
+  let baseCache = { key: null, cv: null };
+  // Todo menos la carta (se dibuja una vez; la carta cambia en cada cuadro del video)
+  function storyBase(card, SS) {
+    SS = SS || 6;
+    const key = card.serial + "@" + SS;
+    if (baseCache.key === key && baseCache.cv) return baseCache.cv;
+    const c = mk(SW * SS, SH * SS),
       x = c.getContext("2d");
     x.imageSmoothingEnabled = false;
     const g = Pen(x);
-    x.scale(S, S);
+    x.scale(SS, SS);
     const rar = RARITIES[card.rarity];
-    g.vgrad(0, 0, W, H, ["#d9dfd9", "#c5cec8", "#b8c2cf"], 12);
-    for (let y = 4; y < H; y += 12)
-      for (let xx = ((y / 12) % 2) * 6 + 4; xx < W; xx += 12) {
+    g.vgrad(0, 0, SW, SH, ["#d9dfd9", "#c5cec8", "#b8c2cf"], 12);
+    for (let y = 4; y < SH; y += 12)
+      for (let xx = ((y / 12) % 2) * 6 + 4; xx < SW; xx += 12) {
         g.p(xx, y, "#b3beb7");
         g.p(xx - 1, y, "#b3beb7");
         g.p(xx + 1, y, "#b3beb7");
@@ -2922,8 +2954,8 @@
       }
     const r = rng(hash32(card.serial));
     for (let i = 0; i < 22; i++) {
-      const sx = Math.floor(r() * W),
-        sy = Math.floor(r() * H);
+      const sx = Math.floor(r() * SW),
+        sy = Math.floor(r() * SH);
       const col = card.rarity === "normal" ? "#ffffff" : RAINBOW[i % 6];
       g.p(sx, sy, col);
       if (i % 3 === 0) {
@@ -2933,80 +2965,129 @@
         g.p(sx, sy + 1, col);
       }
     }
-    // sombra y carta
-    x.globalAlpha = 0.18;
-    g.r(26, 46, CW, CH, "#1c2a3a");
-    x.globalAlpha = 1;
-    x.drawImage(
-      renderLogical(card, o.side || "front", o.t || 0, o.tilt || 0),
-      22,
-      40,
-    );
-    // textos de la historia
-    drawText(g, "FREE SPIRITS", W / 2, 18, "#2a2f3a", {
+    drawText(g, "FREE SPIRITS", SW / 2, 18, "#2a2f3a", {
       align: "center",
       scale: 2,
       spacing: 2,
     });
-    drawText(g, "WELLNESS CENTER · ESPÍRITU LIBRE", W / 2, 31, "#5f7a69", {
+    drawText(g, "WELLNESS CENTER · ESPÍRITU LIBRE", SW / 2, 31, "#5f7a69", {
       align: "center",
     });
-    drawText(g, rar.label + " · " + card.serial, W / 2, 288, "#2a2f3a", {
+    drawText(g, rar.label + " · " + card.serial, SW / 2, 288, "#2a2f3a", {
       align: "center",
     });
-    drawText(g, "@" + clean(card.username, 16), W / 2, 298, "#c8372d", {
+    drawText(g, "@" + clean(card.username, 30), SW / 2, 298, "#c8372d", {
       align: "center",
     });
-    drawText(g, "CREADO POR @PANCHAGATOFLOREADO", W / 2, 311, "#5f7a69", {
+    drawText(g, "CREADO POR @PANCHAGATOFLOREADO", SW / 2, 311, "#5f7a69", {
       align: "center",
+    });
+    baseCache = { key, cv: c };
+    return c;
+  }
+  // Pinta un cuadro de la historia (fondo + sombra + carta) en el contexto dado
+  function storyDraw(x, card, o, SS) {
+    SS = SS || 6;
+    x.imageSmoothingEnabled = false;
+    x.globalAlpha = 1;
+    x.drawImage(storyBase(card, SS), 0, 0);
+    x.globalAlpha = 0.18;
+    x.fillStyle = "#1c2a3a";
+    x.fillRect(26 * SS, 46 * SS, CW * SS, CH * SS);
+    x.globalAlpha = 1;
+    x.drawImage(
+      renderLogical(card, o.side || "front", o.t || 0, o.tilt || 0),
+      22 * SS,
+      40 * SS,
+      CW * SS,
+      CH * SS,
+    );
+  }
+  function storyCanvas(card, o) {
+    o = o || {};
+    const c = mk(SW * SS, SH * SS);
+    storyDraw(c.getContext("2d"), card, {
+      side: o.side,
+      t: stillT(card, o),
+      tilt: o.tilt,
     });
     return c;
   }
 
+  // Solo la carta, sin fondo (para guardarla)
+  function cleanCanvas(card, o) {
+    const sc = o.scale || 8,
+      c = mk(CW * sc, CH * sc),
+      x = c.getContext("2d");
+    x.imageSmoothingEnabled = false;
+    if (o.bg) {
+      x.fillStyle = o.bg;
+      x.fillRect(0, 0, c.width, c.height);
+    }
+    x.drawImage(
+      renderLogical(card, o.side || "front", stillT(card, o), o.tilt || 0),
+      0,
+      0,
+      c.width,
+      c.height,
+    );
+    return c;
+  }
+
+  // format: "png" (por defecto) o "jpeg". story:false = solo la carta.
   function toBlob(card, o) {
     o = o || {};
+    const jpeg = o.format === "jpeg" || o.format === "jpg";
     const c =
       o.story === false
-        ? render(mk(1, 1), card, {
-            side: o.side,
-            scale: o.scale || 8,
-            t: o.t,
-            tilt: o.tilt,
-          })
+        ? cleanCanvas(card, { ...o, bg: jpeg ? "#d9dfd9" : null })
         : storyCanvas(card, o);
-    return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
-  }
-  function fileName(card, o) {
-    return (
-      "free-spirits-" +
-      card.serial.toLowerCase() +
-      "-" +
-      ((o && o.side) || "front") +
-      ".png"
+    return new Promise((res) =>
+      c.toBlob(
+        (b) => res(b),
+        jpeg ? "image/jpeg" : "image/png",
+        jpeg ? 0.94 : undefined,
+      ),
     );
+  }
+  function extOf(blob) {
+    const t = (blob && blob.type) || "";
+    if (/jpeg/.test(t)) return "jpg";
+    if (/gif/.test(t)) return "gif";
+    if (/mp4/.test(t)) return "mp4";
+    if (/webm/.test(t)) return "webm";
+    return "png";
+  }
+  // Nombre del archivo: free-spirits-<serie>-frente|reverso.<ext>
+  function fileName(card, o) {
+    const side = (o && o.side) === "back" ? "reverso" : "frente";
+    const ext = (o && o.blob && extOf(o.blob)) || (o && o.ext) || "png";
+    return "free-spirits-" + card.serial.toLowerCase() + "-" + side + "." + ext;
   }
   function saveBlob(blob, name) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = name;
+    a.style.display = "none";
     document.body.appendChild(a);
     a.click();
     setTimeout(() => {
       URL.revokeObjectURL(a.href);
       a.remove();
-    }, 500);
+    }, 60000);
   }
   // Descarga el PNG (1080x1920 por defecto; { story:false } = solo la carta)
   async function download(card, o) {
     const b = await toBlob(card, o);
-    saveBlob(b, fileName(card, o));
+    saveBlob(b, fileName(card, { ...o, blob: b }));
     return b;
   }
   // Abre la hoja de compartir del celular (Instagram, WhatsApp...). Si no existe, descarga.
   async function share(card, o) {
     o = o || {};
-    const blob = await toBlob(card, o);
-    const file = new File([blob], fileName(card, o), { type: "image/png" });
+    const blob = o.blob || (await toBlob(card, o));
+    const name = fileName(card, { ...o, blob });
+    const file = new File([blob], name, { type: blob.type });
     const data = {
       files: [file],
       title: "Mi carta Free Spirits",
@@ -3020,44 +3101,383 @@
         if (e && e.name === "AbortError") return "cancelled";
       }
     }
-    saveBlob(blob, fileName(card, o));
+    saveBlob(blob, name);
     return "downloaded";
   }
-  // Para cartas animadas: graba un video corto (webm/mp4 según el navegador)
-  function recordVideo(card, o) {
+
+  /* ----- GIF animado (para conservar los efectos de las cartas especiales) ----- */
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  // Paleta de 255 colores (+1 transparente) con "median cut" sobre un histograma
+  function buildPalette(hist) {
+    const bins = [];
+    hist.forEach((v, k) =>
+      bins.push({ k, n: v[0], r: v[1] / v[0], g: v[2] / v[0], b: v[3] / v[0] }),
+    );
+    let boxes = [bins];
+    while (boxes.length < 255) {
+      let bi = -1,
+        best = 0,
+        ch = "r";
+      boxes.forEach((bx, i) => {
+        if (bx.length < 2) return;
+        ["r", "g", "b"].forEach((c) => {
+          let lo = 255,
+            hi = 0;
+          bx.forEach((e) => {
+            if (e[c] < lo) lo = e[c];
+            if (e[c] > hi) hi = e[c];
+          });
+          if (hi - lo > best) {
+            best = hi - lo;
+            bi = i;
+            ch = c;
+          }
+        });
+      });
+      if (bi < 0) break;
+      const bx = boxes[bi].sort((a, b) => a[ch] - b[ch]);
+      let tot = 0;
+      bx.forEach((e) => (tot += e.n));
+      let acc = 0,
+        cut = 1;
+      for (let i = 0; i < bx.length - 1; i++) {
+        acc += bx[i].n;
+        cut = i + 1;
+        if (acc >= tot / 2) break;
+      }
+      boxes.splice(bi, 1, bx.slice(0, cut), bx.slice(cut));
+    }
+    const pal = new Uint8Array(256 * 3),
+      lut = new Uint8Array(32768);
+    boxes.forEach((bx, i) => {
+      let n = 0,
+        r = 0,
+        g = 0,
+        b = 0;
+      bx.forEach((e) => {
+        n += e.n;
+        r += e.r * e.n;
+        g += e.g * e.n;
+        b += e.b * e.n;
+        lut[e.k] = i;
+      });
+      pal[i * 3] = Math.round(r / n);
+      pal[i * 3 + 1] = Math.round(g / n);
+      pal[i * 3 + 2] = Math.round(b / n);
+    });
+    return { pal, lut };
+  }
+
+  // Compresión LZW del formato GIF
+  function lzw(px) {
+    const MIN = 8,
+      CLEAR = 256,
+      EOI = 257,
+      out = [],
+      dictCode = new Uint16Array(1 << 20),
+      dictGen = new Uint32Array(1 << 20);
+    let gen = 1,
+      cur = 0,
+      shift = 0,
+      size = MIN + 1,
+      next = EOI + 1;
+    function emit(code) {
+      cur |= code << shift;
+      shift += size;
+      while (shift >= 8) {
+        out.push(cur & 255);
+        cur >>>= 8;
+        shift -= 8;
+      }
+    }
+    emit(CLEAR);
+    let ib = px[0];
+    for (let i = 1; i < px.length; i++) {
+      const k = px[i],
+        key = (ib << 8) | k;
+      if (dictGen[key] === gen) {
+        ib = dictCode[key];
+        continue;
+      }
+      emit(ib);
+      if (next === 4096) {
+        emit(CLEAR);
+        gen++;
+        size = MIN + 1;
+        next = EOI + 1;
+      } else {
+        if (next >= 1 << size) size++;
+        dictGen[key] = gen;
+        dictCode[key] = next++;
+      }
+      ib = k;
+    }
+    emit(ib);
+    emit(EOI);
+    if (shift > 0) out.push(cur & 255);
+    return out;
+  }
+
+  // Graba la carta moviéndose y la devuelve como Blob GIF (con esquinas transparentes)
+  async function toGif(card, o) {
+    o = o || {};
+    const side = o.side || "front",
+      sc = o.scale || 4,
+      fps = o.fps || 10,
+      n = Math.round(fps * (o.seconds || 3.5)),
+      TR = 255;
+    const frames = [],
+      hist = new Map();
+    for (let i = 0; i < n; i++) {
+      const t = i / fps,
+        tilt = Math.sin((i / n) * Math.PI * 2) * 0.2;
+      const d = renderLogical(card, side, t, tilt)
+        .getContext("2d")
+        .getImageData(0, 0, CW, CH).data;
+      frames.push(d);
+      for (let p = 0; p < d.length; p += 4) {
+        if (d[p + 3] < 128) continue;
+        const k = ((d[p] >> 3) << 10) | ((d[p + 1] >> 3) << 5) | (d[p + 2] >> 3);
+        let e = hist.get(k);
+        if (!e) hist.set(k, (e = [0, 0, 0, 0]));
+        e[0]++;
+        e[1] += d[p];
+        e[2] += d[p + 1];
+        e[3] += d[p + 2];
+      }
+      if (i % 2) {
+        if (o.onProgress) o.onProgress((i / n) * 0.4);
+        await tick();
+      }
+    }
+    const { pal, lut } = buildPalette(hist);
+    const w = CW * sc,
+      h = CH * sc,
+      parts = [];
+    const u16 = (v) => [v & 255, (v >> 8) & 255];
+    const head = [71, 73, 70, 56, 57, 97, ...u16(w), ...u16(h), 0xf7, 0, 0];
+    parts.push(new Uint8Array(head), pal);
+    parts.push(
+      new Uint8Array([
+        0x21, 0xff, 0x0b, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0,
+        0, 0,
+      ]),
+    );
+    const delay = Math.round(100 / fps),
+      row = new Uint8Array(w),
+      idx = new Uint8Array(w * h),
+      logical = new Uint8Array(CW * CH);
+    for (let i = 0; i < n; i++) {
+      const d = frames[i];
+      for (let p = 0, q = 0; p < d.length; p += 4, q++)
+        logical[q] =
+          d[p + 3] < 128
+            ? TR
+            : lut[((d[p] >> 3) << 10) | ((d[p + 1] >> 3) << 5) | (d[p + 2] >> 3)];
+      for (let y = 0; y < CH; y++) {
+        for (let x = 0; x < w; x++) row[x] = logical[y * CW + ((x / sc) | 0)];
+        for (let k = 0; k < sc; k++) idx.set(row, (y * sc + k) * w);
+      }
+      parts.push(
+        new Uint8Array([
+          0x21, 0xf9, 4, (2 << 2) | 1, ...u16(delay), TR, 0,
+          0x2c, 0, 0, 0, 0, ...u16(w), ...u16(h), 0, 8,
+        ]),
+      );
+      const data = lzw(idx),
+        blk = [];
+      for (let p = 0; p < data.length; p += 255) {
+        const part = data.slice(p, p + 255);
+        blk.push(part.length, ...part);
+      }
+      blk.push(0);
+      parts.push(new Uint8Array(blk));
+      if (o.onProgress) o.onProgress(0.4 + ((i + 1) / n) * 0.6);
+      await tick();
+    }
+    parts.push(new Uint8Array([0x3b]));
+    return new Blob(parts, { type: "image/gif" });
+  }
+
+  /* ----- Video para historias (mp4 o webm según el navegador) ----- */
+  function videoMime() {
+    if (!global.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    return (
+      [
+        "video/mp4;codecs=avc1.42E01E",
+        "video/mp4",
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+      ].find((m) => MediaRecorder.isTypeSupported(m)) || ""
+    );
+  }
+  // Plan B: graba en tiempo real (tarda lo mismo que dura el video)
+  function recordVideoLive(card, o) {
     o = o || {};
     return new Promise((resolve, reject) => {
-      if (!global.MediaRecorder)
+      const mime = videoMime();
+      if (!mime || !HTMLCanvasElement.prototype.captureStream)
         return reject(new Error("Este navegador no puede grabar video"));
-      const c = storyCanvas(card, o),
-        x = c.getContext("2d");
-      const stream = c.captureStream(24);
-      const mime = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find(
-        (m) => MediaRecorder.isTypeSupported(m),
-      );
-      const rec = new MediaRecorder(
-          stream,
-          mime ? { mimeType: mime } : undefined,
-        ),
+      const c = mk(SW * SS, SH * SS),
+        x = c.getContext("2d"),
+        secs = o.seconds || 15; // una historia dura unos 15 s
+      storyDraw(x, card, { side: o.side, t: 0, tilt: 0 });
+      const rec = new MediaRecorder(c.captureStream(30), {
+          mimeType: mime,
+          videoBitsPerSecond: 4000000,
+        }),
         chunks = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType }));
-      rec.start();
-      const t0 = performance.now(),
-        secs = o.seconds || 4;
+      rec.onerror = (e) => reject(e.error || new Error("Error de grabación"));
+      rec.onstop = () =>
+        resolve(new Blob(chunks, { type: mime.split(";")[0] }));
+      rec.start(250);
+      const t0 = performance.now();
       (function loop() {
         const t = (performance.now() - t0) / 1000;
-        const f = storyCanvas(card, {
-          side: o.side,
-          t,
-          tilt: Math.sin(t) * 0.3,
-        });
-        x.clearRect(0, 0, c.width, c.height);
-        x.drawImage(f, 0, 0);
+        storyDraw(x, card, { side: o.side, t, tilt: Math.sin(t * 1.6) * 0.25 });
+        if (o.onProgress) o.onProgress(Math.min(1, t / secs));
         if (t < secs) requestAnimationFrame(loop);
         else rec.stop();
       })();
     });
+  }
+
+
+  /* ----- Video rápido: se codifica sin esperar el tiempo real ----- */
+  const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const u16b = (n) => [(n >> 8) & 255, n & 255];
+  const str4 = (s) => [...s].map((c) => c.charCodeAt(0));
+  function box(type, ...parts) {
+    let len = 8;
+    parts = parts.map((p) => (p instanceof Uint8Array ? p : new Uint8Array(p)));
+    parts.forEach((p) => (len += p.length));
+    const out = new Uint8Array(len);
+    out.set([...u32(len), ...str4(type)], 0);
+    let o = 8;
+    parts.forEach((p) => {
+      out.set(p, o);
+      o += p.length;
+    });
+    return out;
+  }
+  // Empaqueta los cuadros H.264 en un archivo .mp4
+  function muxMp4(samples, desc, W, H, fps) {
+    const TS = fps * 100, // unidades por segundo
+      DUR = 100; // duración de cada cuadro
+    const n = samples.length,
+      ms = Math.round((n / fps) * 1000);
+    const matrix = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 0, 0];
+    const zero = (k) => new Array(k).fill(0);
+    const ftyp = box("ftyp", str4("isom"), u32(512), str4("isom"), str4("iso2"), str4("avc1"), str4("mp41"));
+    function moov(offset) {
+      const mvhd = box("mvhd", u32(0), u32(0), u32(0), u32(1000), u32(ms), u32(0x10000), u16b(0x100), zero(10), matrix, zero(24), u32(2));
+      const tkhd = box("tkhd", u32(3), u32(0), u32(0), u32(1), u32(0), u32(ms), zero(8), u16b(0), u16b(0), u16b(0), u16b(0), matrix, u32(W << 16), u32(H << 16));
+      const mdhd = box("mdhd", u32(0), u32(0), u32(0), u32(TS), u32(n * DUR), u16b(0x55c4), u16b(0));
+      const hdlr = box("hdlr", u32(0), u32(0), str4("vide"), zero(12), [86, 0]);
+      const vmhd = box("vmhd", u32(1), zero(8));
+      const dinf = box("dinf", box("dref", u32(0), u32(1), box("url ", u32(1))));
+      const avc1 = box("avc1", zero(6), u16b(1), zero(16), u16b(W), u16b(H), u32(0x480000), u32(0x480000), u32(0), u16b(1), zero(32), u16b(0x18), u16b(0xffff), box("avcC", new Uint8Array(desc)));
+      const stsd = box("stsd", u32(0), u32(1), avc1);
+      const stts = box("stts", u32(0), u32(1), u32(n), u32(DUR));
+      const keys = [];
+      samples.forEach((s, i) => s.key && keys.push(...u32(i + 1)));
+      const stss = box("stss", u32(0), u32(keys.length / 4), keys);
+      const stsc = box("stsc", u32(0), u32(1), u32(1), u32(n), u32(1));
+      const sizes = [];
+      samples.forEach((s) => sizes.push(...u32(s.data.length)));
+      const stsz = box("stsz", u32(0), u32(0), u32(n), sizes);
+      const stco = box("stco", u32(0), u32(1), u32(offset));
+      const stbl = box("stbl", stsd, stts, stss, stsc, stsz, stco);
+      const minf = box("minf", vmhd, dinf, stbl);
+      const mdia = box("mdia", mdhd, hdlr, minf);
+      return box("moov", mvhd, box("trak", tkhd, mdia));
+    }
+    const moovLen = moov(0).length;
+    const mdatLen = 8 + samples.reduce((a, s) => a + s.data.length, 0);
+    const head = moov(ftyp.length + moovLen + 8);
+    const mdat = new Uint8Array(mdatLen);
+    mdat.set([...u32(mdatLen), ...str4("mdat")], 0);
+    let o = 8;
+    samples.forEach((s) => {
+      mdat.set(s.data, o);
+      o += s.data.length;
+    });
+    return new Blob([ftyp, head, mdat], { type: "video/mp4" });
+  }
+
+  async function recordVideoFast(card, o) {
+    if (!global.VideoEncoder || !global.VideoFrame)
+      throw new Error("Sin WebCodecs");
+    const W = SW * 4,
+      H = SH * 4, // 720 x 1280: el pixel art queda nítido al escalar x4
+      fps = 24,
+      secs = o.seconds || 15,
+      n = Math.round(fps * secs);
+    const cfg = {
+      codec: "avc1.42001f",
+      width: W,
+      height: H,
+      bitrate: 3000000,
+      framerate: fps,
+      avc: { format: "avc" },
+    };
+    const sup = await VideoEncoder.isConfigSupported(cfg);
+    if (!sup || !sup.supported) throw new Error("Codec no disponible");
+    const samples = [];
+    let desc = null,
+      failure = null;
+    const enc = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !desc)
+          desc = new Uint8Array(meta.decoderConfig.description).slice();
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        samples.push({ data, key: chunk.type === "key" });
+      },
+      error: (e) => (failure = e),
+    });
+    enc.configure(cfg);
+    const c = mk(W, H),
+      x = c.getContext("2d");
+    for (let i = 0; i < n; i++) {
+      if (failure) throw failure;
+      const t = i / fps;
+      storyDraw(x, card, { side: o.side, t, tilt: Math.sin(t * 1.6) * 0.25 }, 4);
+      const frame = new VideoFrame(c, {
+        timestamp: Math.round((i * 1e6) / fps),
+        duration: Math.round(1e6 / fps),
+      });
+      enc.encode(frame, { keyFrame: i % 48 === 0 });
+      frame.close();
+      while (enc.encodeQueueSize > 6) await tick();
+      if (i % 6 === 5) {
+        if (o.onProgress) o.onProgress(i / n);
+        await tick();
+      }
+    }
+    await enc.flush();
+    enc.close();
+    if (failure || !desc || samples.length < n / 2)
+      throw failure || new Error("Video incompleto");
+    return muxMp4(samples, desc, W, H, fps);
+  }
+
+  function videoSupported() {
+    return !!(global.VideoEncoder && global.VideoFrame) || !!videoMime();
+  }
+
+  // Intenta el modo rápido; si el celular no puede, graba en tiempo real
+  async function recordVideo(card, o) {
+    o = o || {};
+    try {
+      return await recordVideoFast(card, o);
+    } catch (e) {
+      if (o.onProgress) o.onProgress(0);
+      return recordVideoLive(card, o);
+    }
   }
 
   /* ===== Colección guardada en el navegador ===== */
@@ -3161,7 +3581,11 @@
     toBlob,
     download,
     share,
+    toGif,
     recordVideo,
+    videoMime,
+    videoSupported,
+    fileName,
     mount,
     save,
     loadAll,
