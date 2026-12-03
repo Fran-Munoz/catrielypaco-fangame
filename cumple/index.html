@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cumple de Ca7riel · Free Spirits</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../cards.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 12px;
+        background: #3b342f; color: #fff; font-family: 'VT323', monospace;
+        -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      #wrap { position: relative; width: min(96vw, 150vh); }
+      #game { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges;
+        border: 4px solid #1b1713; border-radius: 6px; box-shadow: 0 8px 0 #1b1713, 0 20px 40px rgba(0,0,0,.45); touch-action: none; }
+      /* Celular en vertical: se gira el escenario, igual que el juego principal */
+      @media (orientation: portrait) and (max-width: 900px) {
+        #wrap { position: fixed; top: 50%; left: 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); overflow: hidden; }
+        #game { width: 100%; height: 100%; }
+      }
+      .salir { position: absolute; top: 3%; right: 2%; z-index: 7; padding: 2px 10px; color: #fff; text-decoration: none;
+        font-size: clamp(14px, 1.8vw, 22px); background: #2a2c4a; border: 2px solid #f2c53d; border-radius: 4px; }
+      .ctl { position: absolute; bottom: 4%; z-index: 6; width: clamp(96px, 20%, 170px); padding: clamp(10px, 2.2vw, 22px) 0;
+        font-family: 'Press Start 2P', monospace; font-size: clamp(8px, 1.3vw, 14px); color: #fff; text-align: center; cursor: pointer;
+        background: rgba(42,44,74,.8); border: 3px solid #fff; border-radius: 8px; touch-action: none; }
+      .ctl:active, .ctl.on { background: rgba(242,197,61,.85); color: #2a2c4a; }
+      #b-duck { left: 2%; } #b-jump { right: 2%; }
+      #panel { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 10px;
+        background: rgba(40,34,30,.55); }
+      #panel.hidden { display: none; }
+      #cardmodal.hidden { display: none; }
+      #cardmodal { background: rgba(20, 20, 22, 0.82); }
+      #panel.abajo { align-items: flex-end; background: transparent; pointer-events: none; }
+      #panel.abajo .box { pointer-events: auto; }
+      /* cartel de victoria compacto: deja ver la escena del sofá */
+      #panel.abajo { padding-bottom: 6px; }
+      #panel.abajo .box { padding: 6px 10px 8px; width: min(100%, 540px); }
+      #panel.abajo h1 { font-size: clamp(8px, 1.6vw, 12px); margin: 0 0 2px; }
+      #panel.abajo p { margin: 2px 0; font-size: clamp(13px, 1.9vw, 18px); line-height: 1.05; }
+      #panel.abajo .btns { margin-top: 5px; gap: 6px; }
+      #panel.abajo button, #panel.abajo a.btn { padding: 7px 9px; font-size: clamp(7px, 1.1vw, 10px); border-width: 2px; }
+      #panel .box { width: min(100%, 460px); max-height: 100%; overflow: auto; text-align: center; padding: clamp(10px, 2vw, 18px);
+        background: #2a2c4a; border: 4px solid #f2c53d; border-radius: 6px; box-shadow: 0 6px 0 #1b1713; }
+      #panel h1 { margin: 0 0 6px; font-family: 'Press Start 2P', monospace; font-size: clamp(11px, 2.2vw, 18px); line-height: 1.5; color: #f2c53d; text-shadow: 0 2px 0 #3a3146; }
+      #panel p { margin: 6px 0; font-size: clamp(17px, 2.5vw, 24px); line-height: 1.15; }
+      #panel .mute { color: #c9c4e0; font-size: clamp(15px, 2.1vw, 20px); }
+      #panel .ok { color: #b6e3a4; } #panel .aviso { color: #f2c53d; }
+      #panel .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+      #panel button, #panel a.btn { font-family: 'Press Start 2P', monospace; font-size: clamp(9px, 1.5vw, 13px); padding: 11px 14px; cursor: pointer; text-decoration: none;
+        color: #2a2c4a; background: #f2c53d; border: 3px solid #fff; border-radius: 4px; box-shadow: 0 3px 0 #3a3146; }
+      #panel a.btn.sec, #panel button.sec { color: #fff; background: transparent; box-shadow: none; }
+      #panel button:active { transform: translateY(2px); }
+      .quien { color: #f3a0a6; }
+    </style>
+  </head>
+  <body>
+    <main id="wrap">
+      <canvas id="game" width="320" height="180" aria-label="Cumple de Ca7riel: corre a casa"></canvas>
+      <a class="salir" href="../index.html">← Free Spirits</a>
+      <button class="ctl" id="b-duck" type="button">AGACHAR</button>
+      <button class="ctl" id="b-jump" type="button">SALTAR</button>
+      <div id="panel"><div class="box" id="box"></div></div>
+    </main>
+    <div id="cardmodal" class="hidden"></div>
+    <script src="../cards.js"></script>
+    <script src="../album.js"></script>
+    <script src="../firebase-config.js"></script>
+    <script src="../cuenta.js"></script>
+    <script src="cumple.js"></script>
+  </body>
+</html>

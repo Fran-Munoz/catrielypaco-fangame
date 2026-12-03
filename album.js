@@ -50,13 +50,17 @@
   // Una carta por escena + rareza dentro de cada álbum ("" = Free Spirits Center, "toh" = Top of the Hills).
   // Las cartas únicas de evento (evento:true) se cuentan aparte.
   const has = (data, card) =>
-    data.cards.some(
-      (c) =>
-        !c.evento &&
-        (c.album || "") === (card.album || "") &&
-        c.sceneId === card.sceneId &&
-        c.rarity === card.rarity
-    );
+    card.evento
+      ? data.cards.some(
+          (c) => c.evento && (card.eventoId ? c.eventoId === card.eventoId : c.sceneId === card.sceneId)
+        )
+      : data.cards.some(
+          (c) =>
+            !c.evento &&
+            (c.album || "") === (card.album || "") &&
+            c.sceneId === card.sceneId &&
+            c.rarity === card.rarity
+        );
 
   const cards = (user) => load(user).cards;
 

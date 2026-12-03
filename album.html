@@ -64,6 +64,8 @@
       .unica-nota { grid-column: 1 / -1; margin: 0 0 6px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: var(--card-ink); background: #fff; border: 2px solid var(--card-red); }
       .unicas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
       .slot .empty.unica { border-color: var(--card-red); background: #fff7f4; color: var(--card-red); }
+      .slot .empty.unica.ganada { color: #fff; background: var(--card-red); border-style: solid; }
+      .slot .empty.unica.ganada i { color: #ffd34d; font-size: 26px; }
       .slot .empty.unica small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
       .slot .empty.unica b { font-size: 15px; text-align: center; line-height: 1.2; }
       .evento-nota { margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: #f4ecd6; background: #43254a; border: 2px solid #f0c050; }
@@ -223,12 +225,24 @@
           nota.innerHTML = "<b>Cartas únicas</b>: una sola versión, solo se ganan en eventos. " +
             "Puedes ganar la del <b>evento del sábado 5 de diciembre</b>.";
           $("grid").appendChild(nota);
-          if (evs.length && !evCargado) cargarEventos(function () { dibujar(); });
+          if (evs.some(function (x) { return !x.pendiente; }) && !evCargado) cargarEventos(function () { dibujar(); });
           UNICAS.forEach(function (u, i) {
             var c = evs.filter(function (x) { return x.eventoId === u.clave; })[0];
             var d = document.createElement("div");
             d.className = "slot" + (c && c.serial === nueva ? " nueva" : "");
-            if (c && evCargado) {
+            if (c && c.muestra) {
+              // carta de prueba mientras la carta especial no está diseñada
+              var cv0 = document.createElement("canvas");
+              FSCards.render(cv0, c, { scale: 2, t: c.rarity === "normal" ? 0 : 2.5 });
+              d.appendChild(cv0);
+              var b0 = document.createElement("button");
+              b0.type = "button"; b0.className = "open"; b0.setAttribute("aria-label", u.titulo);
+              b0.onclick = function () { abrirVisor(c, i + 1, { title: u.titulo }); };
+              d.appendChild(b0);
+            } else if (c && c.pendiente) {
+              // ganada, pero la carta todavía no está diseñada: se revela cuando esté lista
+              d.innerHTML = '<div class="empty unica ganada"><small>' + u.sub + "</small><b>" + u.titulo + "</b><i>★</i><small>¡Ganada!</small></div>";
+            } else if (c && evCargado) {
               var cv = document.createElement("canvas");
               CardsEvento.render(cv, c, { scale: 2, t: c.rarity === "normal" ? 0 : 2.5 });
               d.appendChild(cv);
@@ -278,7 +292,7 @@
         }
 
         var vista = null, actual = null;
-        function motor(c) { return c && (c.evento || c.album === "toh") ? CardsEvento : FSCards; }
+        function motor(c) { return c && !c.muestra && (c.evento || c.album === "toh") ? CardsEvento : FSCards; } // muestra = carta de prueba del evento (hecha con el motor del centro)
         function abrirVisor(c, n, sc) {
           actual = c;
           $("v-t").textContent = String(n).padStart(2, "0") + " · " + sc.title + (c.evento ? " · Única" : " · " + LABEL[c.rarity]);
