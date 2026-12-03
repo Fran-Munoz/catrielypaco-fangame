@@ -3,22 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Free Spirits Center – Fangame</title>
-
-    <!-- Vista previa al compartir el link (WhatsApp, Instagram, etc.) -->
-    <meta name="description" content="Ayuda a Ca7riel y Paco a rehabilitarse. ¡Juega y saca tu carta!">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Free Spirits Center – Fangame">
-    <meta property="og:description" content="Ayuda a Ca7riel y Paco a rehabilitarse. ¡Juega y saca tu carta!">
-    <meta property="og:image" content="https://fran-munoz.github.io/catrielypaco-fangame/img/preview.png?v=1">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:url" content="https://fran-munoz.github.io/catrielypaco-fangame/">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Free Spirits Center – Fangame">
-    <meta name="twitter:description" content="Ayuda a Ca7riel y Paco a rehabilitarse. ¡Juega y saca tu carta!">
-    <meta name="twitter:image" content="https://fran-munoz.github.io/catrielypaco-fangame/img/preview.png?v=1">
-
+    <title>Centro Wellness · Minijuego</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -83,6 +68,17 @@
       </p>
     </main>
 
+    <!-- Aviso cuando el juego se abre dentro de Instagram -->
+    <div id="inapp-bar" class="hidden">
+      <p>
+        <strong>Estás dentro de Instagram</strong>
+        Para guardar tu carta, abre el juego en tu navegador.
+        <span id="inapp-help"></span>
+      </p>
+      <button id="inapp-go" class="fs-btn light" type="button"></button>
+      <button id="inapp-close" type="button" aria-label="Cerrar">✕</button>
+    </div>
+
     <!-- Ventana de la carta (se llena con cards-ui.js) -->
     <div id="cardmodal" class="hidden"></div>
 
@@ -92,11 +88,16 @@
     <!-- Terapias: una por archivo. Para agregar otra, crea therapies/mi-terapia.js y súmala aquí -->
     <script src="therapies/skin.js"></script>
     <script src="therapies/cryo.js"></script>
-    <script src="therapies/pain.js"></script>
+  <script src="therapies/pain.js"></script>
 
-    <!-- Estadísticas y cartas coleccionables -->
+    <!-- Estadísticas, cartas coleccionables y aviso de Instagram -->
     <script src="analytics.js"></script>
     <script src="cards.js"></script>
+    <script src="album.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="cuenta.js"></script>
+    <script src="inicio.js"></script>
+    <script src="inapp.js"></script>
     <script src="cards-ui.js"></script>
   </body>
 </html>

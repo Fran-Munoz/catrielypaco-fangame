@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Nombres de usuario: cualquiera puede ver si uno existe (para el "¿existe?"),
+    // pero solo quien está registrado puede crear el suyo, una sola vez, y nadie lo cambia.
+    match /usuarios/{nombre} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['uid'])
+                    && request.resource.data.uid == request.auth.uid
+                    && nombre.matches('^[a-z0-9._]{3,20}$');
+      allow update, delete: if false;
+    }
+
+    // Álbum: cada persona solo lee y escribe el suyo.
+    match /albumes/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mi álbum · Free Spirits Center</title>
+    <link rel="stylesheet" href="cards.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      html { background: #f4f2ee; }
+      body {
+        padding: 16px 16px 48px;
+        font-family: Helvetica, Arial, sans-serif;
+        color: var(--card-ink);
+        background: linear-gradient(#fbfaf7, #efece6);
+        background-attachment: fixed;
+      }
+      [hidden] { display: none !important; }
+      .wrap { max-width: 720px; margin: 0 auto; }
+      .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+      .top a, .top button { padding: 4px 0; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--card-mute); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+      h1 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--card-mute); }
+      .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      .user { font-size: 24px; font-weight: 800; word-break: break-all; }
+      .user.anon { color: var(--card-mute); }
+      .count { white-space: nowrap; font-size: 13px; font-weight: 800; letter-spacing: .08em; color: var(--card-mute); }
+      .count b { font-size: 24px; color: var(--card-ink); }
+
+      .field { display: block; width: 100%; padding: 11px; font: inherit; font-size: 16px; color: var(--card-ink); background: #fff; border: 2px solid var(--card-ink); border-radius: 0; }
+      .field:focus { outline: none; border-color: var(--card-red); }
+      .err { min-height: 18px; margin: 6px 0; font-size: 13px; font-weight: 700; color: var(--card-red); }
+      .stack { display: flex; flex-direction: column; gap: 10px; }
+      .fs-btn.block { width: 100%; }
+      p { margin: 0 0 12px; font-size: 15px; line-height: 1.4; }
+      .mute { color: var(--card-mute); font-size: 13px; }
+
+      #entrada { max-width: 340px; margin: 8vh auto 0; }
+      .guest { margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.35; background: #fff; border: 2px solid var(--card-ink); }
+      .guest .fs-btn, .guest .field { margin-top: 8px; }
+
+      .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
+      .tab { padding: 9px 2px; font: inherit; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.5; color: var(--card-ink); background: #fff; border: 2px solid var(--card-ink); cursor: pointer; }
+      .tab b { display: block; font-size: 14px; letter-spacing: 0; }
+      .tab.on { color: #fff; background: var(--card-ink); }
+
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+      @media (min-width: 620px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 16px 14px; } }
+      .slot { position: relative; aspect-ratio: 136 / 240; }
+      .slot canvas, .slot .empty { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+      .slot canvas { box-shadow: 0 3px 10px rgba(0, 0, 0, .18); }
+      .slot .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #b5b0a6; border: 2px dashed #cbc6bb; background: rgba(255, 255, 255, .5); }
+      .slot .empty b { font-size: 13px; letter-spacing: .1em; }
+      .slot .empty i { font-style: normal; font-size: 24px; font-weight: 800; }
+      .slot button.open { position: absolute; inset: 0; padding: 0; background: none; border: 0; cursor: pointer; }
+      .slot button.open:focus-visible { outline: 3px solid var(--card-red); outline-offset: 2px; }
+      .slot.nueva canvas { outline: 3px solid var(--card-red); outline-offset: 2px; }
+
+      .tabs.con-evento { grid-template-columns: repeat(4, 1fr); }
+      .tab.evento { grid-column: 1 / -1; color: var(--card-red); background: #fff3ef; border-color: var(--card-red); letter-spacing: .14em; }
+      .tab.evento b { display: inline; margin-left: 8px; color: var(--card-red); }
+      .tab.evento.on { color: #fff; background: var(--card-red); }
+      .tab.evento.on b { color: #fff; }
+      .unica-nota { grid-column: 1 / -1; margin: 0 0 6px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: var(--card-ink); background: #fff; border: 2px solid var(--card-red); }
+      .unicas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+      .slot .empty.unica { border-color: var(--card-red); background: #fff7f4; color: var(--card-red); }
+      .slot .empty.unica small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+      .slot .empty.unica b { font-size: 15px; text-align: center; line-height: 1.2; }
+      .evento-nota { margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: #f4ecd6; background: #43254a; border: 2px solid #f0c050; }
+      .evento-nota.centro { color: var(--card-ink); background: transparent; border: 0; border-bottom: 2px solid var(--card-ink); padding: 0 0 4px; }
+      .evento-nota.centro b { color: var(--card-ink); }
+      .evento-nota b { color: #f0c050; }
+      .albums { display: flex; gap: 6px; margin: 0 0 12px; }
+      .albums button { flex: 1; padding: 9px 4px; font: inherit; font-size: 13px; letter-spacing: .04em; color: var(--card-ink); background: #fff; border: 2px solid var(--card-ink); cursor: pointer; }
+      .albums button.on { color: #fff; background: var(--card-ink); }
+      .albums button small { display: block; font-size: 10px; opacity: .7; }
+      #credito-album { margin: 28px 0 0; text-align: center; font-size: 12px; letter-spacing: .08em; color: var(--card-mute); }
+      #credito-album a { color: var(--card-ink); font-weight: 700; }
+      #visor { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; overflow: auto; background: rgba(244, 242, 238, .97); }
+      #visor .stage canvas { display: block; width: auto !important; height: min(62vh, 560px) !important; max-width: 92vw; margin: 0 auto; }
+      #visor .t { margin: 0 0 10px; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; text-align: center; color: var(--card-mute); }
+      #visor .tip { margin: 8px 0 0; font-size: 12px; color: var(--card-mute); }
+      #visor .row { display: flex; gap: 8px; margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <a href="index.html">← Volver al juego</a>
+        <button id="salir" type="button" hidden>Salir</button>
+      </div>
+
+      <!-- Álbum -->
+      <section id="album">
+        <div class="head">
+          <div class="user" id="quien"></div>
+          <div class="count"><b id="n-total">0</b> / <span id="n-de"></span></div>
+        </div>
+
+        <div class="guest" id="guest" hidden>
+          Eres invitado: tu álbum solo vive en este dispositivo.
+          <button class="fs-btn block" id="b-reg" type="button">Inicia sesión para guardar tu progreso</button>
+        </div>
+
+        <div class="albums" id="albums"></div>
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div class="grid" id="grid"></div>
+
+        <!-- Crédito -->
+        <p id="credito-album">
+          creado por
+          <a href="https://instagram.com/panchagatofloreado" target="_blank" rel="noopener">@panchagatofloreado</a>
+        </p>
+      </section>
+    </div>
+
+    <div id="visor" hidden role="dialog" aria-modal="true">
+      <div class="t" id="v-t"></div>
+      <div class="stage" id="v-stage"></div>
+      <p class="tip">Toca la carta para girarla</p>
+      <div class="row">
+        <button class="fs-btn" id="v-dl" type="button">Descargar</button>
+        <button class="fs-btn ghost" id="v-sh" type="button">Compartir</button>
+        <button class="fs-btn ghost" id="v-x" type="button">Cerrar</button>
+      </div>
+    </div>
+
+    <script src="cards.js"></script>
+    <script src="album.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="cuenta.js"></script>
+    <script src="inicio.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (id) { return document.getElementById(id); };
+        var LABEL = { normal: "Normal", shiny: "Shiny", holo: "Holo", animated: "Animada" };
+        var escenas = FSCards.SCENES; // 12 escenas = 12 cartas por página
+        var TOTAL = escenas.length;
+        var usuario = "", album = "centro", pagina = "normal", nueva = new URLSearchParams(location.search).get("nueva");
+
+        // Hoja "Eventos": cartas especiales de eventos (una sola versión cada una).
+        // Para cambiar el aviso del próximo evento, edita esta línea:
+        var PROXIMO_EVENTO = "el sábado 5 de diciembre";
+        var EV_TOTAL = 12;
+        var FECHA_TOH = "19 dic";
+        // Cartas únicas (una por evento). Agrega una línea cuando haya un evento nuevo.
+        // clave = la que se pasa a FSAlbum.addEvento(carta, usuario, clave)
+        var UNICAS = [
+          { clave: "sabado-5-dic", titulo: "Sáb 5 dic", sub: "Evento" }
+        ];
+        // Los 12 espacios de Top of the Hills aparecen desde que empieza el evento y quedan visibles para siempre.
+        // Hora de Chile (en diciembre es UTC-3, por eso el "-03:00"). Para probarlo antes: album.html?evento=1
+        var EVENTO_DESDE = "2026-12-19T00:00:00-03:00"; // se activa el 19 dic a las 00:00 (Chile)
+        var MOSTRAR_EVENTO = (function () {
+          if (/[?&]evento=1/.test(location.search)) return true;
+          return Date.now() >= Date.parse(EVENTO_DESDE);
+        })();
+        var evCargado = false, evCargando = false;
+        function cargarEventos(cb) {
+          if (window.CardsEvento) { evCargado = true; return cb(); }
+          if (evCargando) return;
+          evCargando = true;
+          var sc = document.createElement("script");
+          sc.src = "cards-evento.js";
+          sc.onload = function () { evCargado = true; evCargando = false; cb(); };
+          sc.onerror = function () { evCargando = false; };
+          document.head.appendChild(sc);
+        }
+
+        // Sesión: se elige en el juego. Aquí solo se muestra (y se puede iniciar o cerrar).
+        function abrir() {
+          usuario = FSCuenta.usuario();
+          $("quien").textContent = usuario ? "@" + usuario : "Invitado";
+          $("quien").className = "user" + (usuario ? "" : " anon");
+          $("guest").hidden = !!usuario;
+          $("salir").hidden = !usuario;
+          var ultima = FSAlbum.cards(usuario).filter(function (c) { return c.serial === nueva; })[0];
+          if (ultima) { album = ultima.evento ? "evento" : ultima.album === "toh" ? "toh" : "centro"; pagina = ultima.rarity; }
+          dibujar();
+        }
+        $("b-reg").addEventListener("click", function () { FSInicio.abrir(abrir); });
+        $("salir").addEventListener("click", function () { FSCuenta.salir().then(function () { nueva = null; abrir(); }); });
+        FSCuenta.listo.then(abrir);
+        // Si la nube trae cartas nuevas, se refresca
+        FSAlbum.onChange(function (u) { if (u === usuario && !$("album").hidden) dibujar(); });
+
+        function dibujar() {
+          var todas = FSAlbum.cards(usuario);
+          var centro = todas.filter(function (c) { return !c.evento && c.album !== "toh"; });
+          var toh = todas.filter(function (c) { return !c.evento && c.album === "toh"; });
+          var evs = todas.filter(function (c) { return c.evento; });
+          var tot = MOSTRAR_EVENTO ? TOTAL + EV_TOTAL : TOTAL; // 24 por página: 12 del centro + 12 de Top of the Hills
+
+          $("albums").innerHTML = "";
+          $("n-total").textContent = MOSTRAR_EVENTO ? centro.length + toh.length : centro.length;
+          $("n-de").textContent = tot * FSAlbum.PAGES.length;
+
+          $("tabs").innerHTML = "";
+          $("grid").innerHTML = "";
+          FSAlbum.PAGES.forEach(function (r) {
+            var n = (MOSTRAR_EVENTO ? centro.concat(toh) : centro).filter(function (c) { return c.rarity === r; }).length;
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "tab" + (album !== "evento" && r === pagina ? " on" : "");
+            b.innerHTML = LABEL[r] + "<b>" + n + "/" + tot + "</b>";
+            b.onclick = function () { album = "centro"; pagina = r; dibujar(); };
+            $("tabs").appendChild(b);
+          });
+          var eb = document.createElement("button");
+          $("tabs").appendChild(eb); // "Cartas únicas" siempre visible
+          eb.type = "button"; eb.className = "tab evento" + (album === "evento" ? " on" : "");
+          eb.innerHTML = "★ Cartas únicas<b>" + evs.length + "/" + UNICAS.length + "</b>";
+          eb.onclick = function () { album = "evento"; dibujar(); };
+
+          if (album === "evento") return dibujarUnicas(evs);
+          dibujarGrilla(centro.filter(function (c) { return c.rarity === pagina; }), "centro");
+          if (MOSTRAR_EVENTO) dibujarGrilla(toh.filter(function (c) { return c.rarity === pagina; }), "toh");
+        }
+
+        function dibujarUnicas(evs) {
+          var nota = document.createElement("div");
+          nota.className = "unica-nota";
+          nota.innerHTML = "<b>Cartas únicas</b>: una sola versión, solo se ganan en eventos. " +
+            "Puedes ganar la del <b>evento del sábado 5 de diciembre</b>.";
+          $("grid").appendChild(nota);
+          if (evs.length && !evCargado) cargarEventos(function () { dibujar(); });
+          UNICAS.forEach(function (u, i) {
+            var c = evs.filter(function (x) { return x.eventoId === u.clave; })[0];
+            var d = document.createElement("div");
+            d.className = "slot" + (c && c.serial === nueva ? " nueva" : "");
+            if (c && evCargado) {
+              var cv = document.createElement("canvas");
+              CardsEvento.render(cv, c, { scale: 2, t: c.rarity === "normal" ? 0 : 2.5 });
+              d.appendChild(cv);
+              var b = document.createElement("button");
+              b.type = "button"; b.className = "open"; b.setAttribute("aria-label", u.titulo);
+              b.onclick = function () { abrirVisor(c, i + 1, { title: u.titulo }); };
+              d.appendChild(b);
+            } else {
+              d.innerHTML = '<div class="empty unica"><small>' + u.sub + "</small><b>" + u.titulo + "</b><i>?</i></div>";
+            }
+            $("grid").appendChild(d);
+          });
+        }
+
+        // Dibuja las 12 casillas de una página. modo: centro | toh (por rareza) | evento (cartas únicas)
+        function dibujarGrilla(lista, modo) {
+          var esEv = modo !== "centro";
+          var nota = document.createElement("div");
+          if (!MOSTRAR_EVENTO && modo !== "evento") nota.hidden = true;
+          nota.className = "evento-nota" + (modo === "centro" ? " centro" : "");
+          nota.style.gridColumn = "1 / -1";
+          nota.innerHTML = modo === "centro" ? "<b>Free Spirits Center</b>"
+            : modo === "toh" ? "<b>Top of the Hills</b> · evento " + FECHA_TOH
+            : "Cartas <b>únicas</b>: solo se ganan en los eventos especiales. Próximo: <b>Top of the Hills</b>, " + FECHA_TOH + ".";
+          $("grid").appendChild(nota);
+          if (esEv && !evCargado) cargarEventos(function () { dibujar(); });
+          var motorAlb = esEv ? window.CardsEvento : FSCards;
+          var escs = esEv ? (evCargado ? CardsEvento.SCENES.slice().sort(function (a, b) { return (a.num || 99) - (b.num || 99); }) : []) : escenas;
+          for (var i = 0; i < 12; i++) {
+            var sc = esEv ? escs.filter(function (x) { return x.num === i + 1; })[0] : escs[i];
+            var c = sc && lista.filter(function (x) { return x.sceneId === sc.id; })[0];
+            var d = document.createElement("div");
+            d.className = "slot" + (c && c.serial === nueva ? " nueva" : "");
+            if (c && motorAlb) {
+              var cv = document.createElement("canvas");
+              motorAlb.render(cv, c, { scale: 2, t: c.rarity === "normal" ? 0 : 2.5 });
+              d.appendChild(cv);
+              var b = document.createElement("button");
+              b.type = "button"; b.className = "open"; b.setAttribute("aria-label", sc.title);
+              (function (c, n, sc) { b.onclick = function () { abrirVisor(c, n, sc); }; })(c, i + 1, sc);
+              d.appendChild(b);
+            } else {
+              d.innerHTML = '<div class="empty"><b>' + String(i + 1).padStart(2, "0") + "</b><i>?</i></div>";
+            }
+            $("grid").appendChild(d);
+          }
+        }
+
+        var vista = null, actual = null;
+        function motor(c) { return c && (c.evento || c.album === "toh") ? CardsEvento : FSCards; }
+        function abrirVisor(c, n, sc) {
+          actual = c;
+          $("v-t").textContent = String(n).padStart(2, "0") + " · " + sc.title + (c.evento ? " · Única" : " · " + LABEL[c.rarity]);
+          $("v-stage").innerHTML = "";
+          if (vista) vista.destroy();
+          vista = motor(c).mount($("v-stage"), c, { scale: 3 });
+          $("visor").hidden = false; document.body.style.overflow = "hidden";
+        }
+        function cerrar() { $("visor").hidden = true; document.body.style.overflow = ""; if (vista) vista.destroy(); vista = null; $("v-stage").innerHTML = ""; }
+        $("v-x").onclick = cerrar;
+        $("visor").addEventListener("click", function (e) { if (e.target === this) cerrar(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("visor").hidden) cerrar(); });
+        $("v-dl").onclick = function () { if (actual) motor(actual).download(actual, { side: vista && vista.side }); };
+        $("v-sh").onclick = function () { if (actual) motor(actual).share(actual, { side: vista && vista.side }); };
+
+      })();
+    </script>
+  </body>
+</html>
