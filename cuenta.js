@@ -4,7 +4,9 @@
 //   FSCuenta.usuario()        → "fran" o "" (invitado / sin sesión)
 //   FSCuenta.esInvitado()     → true si eligió jugar de invitado
 //   FSCuenta.existe("fran")   → promesa: ¿ya existe ese usuario?
-//   FSCuenta.crear(u, clave)  → promesa: crea el usuario y entra
+//   FSCuenta.crear(u, clave, nombre) → promesa: crea el usuario (con su nombre para las cartas) y entra
+//   FSCuenta.nombre()         → el nombre guardado de quien tiene sesión ("" si no tiene)
+//   FSCuenta.guardarNombre(n) → guarda el nombre para siempre (en la cuenta)
 //   FSCuenta.entrar(u, clave) → promesa: entra (lanza Error con mensaje si falla)
 //   FSCuenta.invitado()       → juega sin cuenta
 //   FSCuenta.salir()          → cierra la sesión
@@ -86,7 +88,7 @@
     },
     async salir() {},
     async pull() {
-      return [];
+      return { cartas: [], nombre: "" };
     },
     async push() {},
   };
@@ -166,26 +168,50 @@
         await auth.signOut();
       }),
       pull: envolver(async () => {
-        if (!auth.currentUser) return [];
+        if (!auth.currentUser) return { cartas: [], nombre: "" };
         const d = await db.collection("albumes").doc(auth.currentUser.uid).get();
-        return d.exists ? d.data().cartas || [] : [];
+        const x = d.exists ? d.data() : {};
+        return { cartas: x.cartas || [], nombre: x.nombre || "" };
       }),
-      push: envolver(async (u, cartas) => {
+      push: envolver(async (u, cartas, nombre) => {
         if (!auth.currentUser) return;
-        await db.collection("albumes").doc(auth.currentUser.uid).set({ usuario: u, cartas });
+        await db.collection("albumes").doc(auth.currentUser.uid).set({ usuario: u, nombre: nombre || "", cartas });
       }),
     };
   }
 
   const backend = global.FS_FIREBASE && global.FS_FIREBASE.apiKey ? firebaseBackend(global.FS_FIREBASE) : local;
 
+  /* ---------------- Nombre para las cartas (se guarda con la cuenta) ---------------- */
+  const NOMBRE = "fs-nombre:";
+  const limpiarNombre = (t) =>
+    String(t || "").replace(/[^A-Za-z0-9ÁÉÍÓÚÑÜáéíóúñü ._-]/g, "").trim().slice(0, 21);
+  function nombreLocal(u) {
+    try {
+      return localStorage.getItem(NOMBRE + u) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function ponerNombreLocal(u, n) {
+    try {
+      localStorage.setItem(NOMBRE + u, n);
+    } catch (e) {}
+  }
+
   /* ---------------- API ---------------- */
+  // Trae lo de la nube (cartas y nombre), lo junta con lo local y sube lo que faltaba
+  async function sincronizar(u) {
+    const nube = await backend.pull(u);
+    FSAlbum.merge(u, nube.cartas);
+    if (nube.nombre) ponerNombreLocal(u, nube.nombre);
+    await backend.push(u, FSAlbum.cards(u), nombreLocal(u));
+  }
   async function abrirSesion(u) {
     FSAlbum.adopt(u); // lo que jugó de invitado pasa a su álbum
     guardarSesion({ usuario: u });
     try {
-      FSAlbum.merge(u, await backend.pull(u)); // lo que ya tenía en la nube
-      await backend.push(u, FSAlbum.cards(u)); // y se sube lo que faltaba
+      await sincronizar(u);
     } catch (e) {}
   }
 
@@ -201,14 +227,18 @@
     if (!sesion || sesion.usuario !== u) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      backend.push(u, FSAlbum.cards(u)).catch(() => {});
+      backend.push(u, FSAlbum.cards(u), nombreLocal(u)).catch(() => {});
     }, 400);
   });
 
   const listo = (async () => {
     let u = "";
     try {
-      u = await backend.init();
+      // Si Firebase no responde en 6 segundos, se sigue sin conexión
+      u = await Promise.race([
+        backend.init(),
+        new Promise((_, no) => setTimeout(() => no(new Error("tiempo")), 6000)),
+      ]);
     } catch (e) {
       const s = leerSesion(); // sin conexión: se confía en la sesión guardada
       u = (s && s.usuario) || "";
@@ -218,7 +248,9 @@
       sesion = { usuario: u };
       guardarSesion(sesion);
       try {
-        FSAlbum.merge(u, await backend.pull(u));
+        const nube = await backend.pull(u);
+        FSAlbum.merge(u, nube.cartas);
+        if (nube.nombre) ponerNombreLocal(u, nube.nombre);
       } catch (e) {}
     } else if (guardada && guardada.invitado) sesion = guardada;
     else guardarSesion(null);
@@ -234,10 +266,21 @@
     async existe(t) {
       return backend.existe(limpiarUsuario(t));
     },
-    async crear(t, clave) {
+    nombre: () => (sesion && sesion.usuario ? nombreLocal(sesion.usuario) : ""),
+    guardarNombre(n) {
+      const u = sesion && sesion.usuario;
+      const limpio = limpiarNombre(n);
+      if (!u || !limpio) return;
+      ponerNombreLocal(u, limpio);
+      backend.push(u, FSAlbum.cards(u), limpio).catch(() => {});
+    },
+    async crear(t, clave, nombre) {
       const u = limpiarUsuario(t);
+      const n = limpiarNombre(nombre);
+      if (!n) fail("Escribe tu nombre.");
       if (String(clave || "").length < 6) fail("La contraseña debe tener al menos 6 caracteres.");
       await backend.crear(u, clave);
+      ponerNombreLocal(u, n);
       await abrirSesion(u);
     },
     async entrar(t, clave) {

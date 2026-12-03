@@ -204,7 +204,9 @@
   function pantallaCrear() {
     vista(
       "Crear @" + usuario,
-      "<p>Elige una contraseña (mínimo 6 caracteres).</p>" + campoClave("i-clave", "contraseña") +
+      '<p>Tu nombre (saldrá en tu carta):</p>' +
+        '<input id="i-nombre" maxlength="21" autocomplete="name" placeholder="tu nombre" aria-label="Tu nombre" />' +
+        '<p style="margin-top:8px">Elige una contraseña (mínimo 6 caracteres):</p>' + campoClave("i-clave", "contraseña") +
         '<div class="err" id="i-err" role="alert"></div>' +
         '<div class="btns"><button id="i-listo" type="button">Crear y entrar</button></div>' +
         '<p class="mute">Anótala: no hay forma de recuperarla.</p>' +
@@ -212,13 +214,16 @@
     );
     activarVer();
     const crear = async () => {
+      const nombre = $("i-nombre").value;
+      if (!nombre.trim()) return err("Escribe tu nombre.");
       ocupado(true);
       try {
-        await FSCuenta.crear(usuario, $("i-clave").value);
+        await FSCuenta.crear(usuario, $("i-clave").value, nombre);
         terminar();
       } catch (e) {
         const v = $("i-clave").value;
         pantallaCrear();
+        $("i-nombre").value = nombre;
         $("i-clave").value = v;
         err(e.message);
       }
@@ -226,7 +231,8 @@
     $("i-listo").onclick = crear;
     $("i-atras").onclick = pantallaNoExiste;
     enter("i-clave", crear);
-    setTimeout(() => $("i-clave").focus(), 50);
+    enter("i-nombre", () => $("i-clave").focus());
+    setTimeout(() => $("i-nombre").focus(), 50);
   }
 
   function abrir(primera, cb) {

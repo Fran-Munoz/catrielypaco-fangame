@@ -210,7 +210,7 @@
           $("tabs").appendChild(eb); // "Cartas únicas" siempre visible
           eb.type = "button"; eb.className = "tab evento" + (album === "evento" ? " on" : "");
           eb.innerHTML = "★ Cartas únicas<b>" + evs.length + "/" + UNICAS.length + "</b>";
-          eb.onclick = function () { album = "evento"; dibujar(); };
+          eb.onclick = function () { album = album === "evento" ? "centro" : "evento"; dibujar(); }; // abre y cierra
 
           if (album === "evento") return dibujarUnicas(evs);
           dibujarGrilla(centro.filter(function (c) { return c.rarity === pagina; }), "centro");

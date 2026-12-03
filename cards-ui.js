@@ -76,7 +76,13 @@
 
   function openModal() {
     modal.classList.remove("hidden");
-    showForm();
+    // Con cuenta, el nombre ya se guardó al crearla: se saca la carta directo
+    const ig = window.FSCuenta ? FSCuenta.usuario() : "";
+    const guardado = ig && FSCuenta.nombre ? FSCuenta.nombre() : "";
+    if (guardado) {
+      savePlayer({ name: guardado, ig });
+      showCard(guardado, ig, ig);
+    } else showForm();
   }
 
   function closeModal(playAgain) {
@@ -108,7 +114,7 @@
     const msg = modal.querySelector("#form-msg");
 
     const saved = loadPlayer();
-    nameInput.value = saved.name || "";
+    nameInput.value = window.FSCuenta && FSCuenta.usuario() ? "" : saved.name || "";
 
     function submit() {
       const name = cleanName(nameInput.value);
@@ -120,6 +126,7 @@
       // La sesión (usuario o invitado) se eligió al inicio del juego
       const ig = window.FSCuenta ? FSCuenta.usuario() : "";
       savePlayer({ name, ig });
+      if (ig && window.FSCuenta && FSCuenta.guardarNombre) FSCuenta.guardarNombre(name); // cuentas antiguas sin nombre
       // Sin cuenta (invitado), la carta usa el nombre como usuario
       showCard(
         name,
