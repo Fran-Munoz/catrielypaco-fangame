@@ -46,7 +46,7 @@
       color: #fff; text-shadow: 0 2px 0 rgba(27, 22, 36, .85), 0 0 4px rgba(27, 22, 36, .6); white-space: nowrap; }
     #inicio { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center;
       padding: 8px; background: rgba(20,20,22,.72); font-family: Helvetica, Arial, sans-serif; color: #1b1b1d; }
-    #inicio.fijo { position: fixed; z-index: 100; }
+    #inicio.fijo { position: fixed; z-index: 100; overflow-y: auto; padding: 14px; }
     #inicio .box { width: 100%; max-width: 420px; background: #ececec; border: 2px solid #1b1b1d; }
     #inicio .head { padding: 7px 12px; font-size: clamp(10px, 1.5vw, 12px); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #f4f4f4; background: #1b1b1d; }
     #inicio .body { padding: 10px 14px 12px; }
@@ -78,15 +78,12 @@
   const bar = el('<div id="inicio-bar" class="hidden"></div>');
   const panel = el('<div id="inicio" class="hidden" role="dialog" aria-modal="true"><div class="box"></div></div>');
   const caja = panel.firstChild;
-  // Dentro de #wrap: así gira junto con el juego en el celular en vertical
+  // La barra de arriba va dentro de #wrap (gira con el juego en el celular).
+  // El formulario NO: va fijo sobre toda la pantalla, así se escribe derecho (vertical) en el celular.
   const wrap = document.getElementById("wrap");
-  if (wrap) {
-    wrap.appendChild(bar);
-    wrap.appendChild(panel);
-  } else {
-    panel.classList.add("fijo"); // en album.html
-    document.body.appendChild(panel);
-  }
+  if (wrap) wrap.appendChild(bar);
+  panel.classList.add("fijo");
+  document.body.appendChild(panel);
 
   const $ = (id) => document.getElementById(id);
   let usuario = ""; // el que se está escribiendo
@@ -257,6 +254,20 @@
   }
   const enLaEntrada = () =>
     typeof state !== "undefined" && state.scene === "exterior" && state.phase === "choose";
+
+  // Pantalla final: en vez de "Ca7riel y Paco Amoroso completaron…" dice quién ganó
+  const win = document.getElementById("win");
+  function textoFinal() {
+    const p = win && win.querySelector("p");
+    if (!p) return;
+    const u = FSCuenta.usuario();
+    p.textContent = u ? "¡Felicidades, @" + u + "! Completaste todas las terapias." : "¡Felicidades! Completaste todas las terapias.";
+  }
+  if (win && window.MutationObserver) {
+    new MutationObserver(() => {
+      if (!win.classList.contains("hidden")) textoFinal();
+    }).observe(win, { attributes: true, attributeFilter: ["class"] });
+  }
 
   window.FSInicio = { abrir: (cb) => abrir(false, cb) };
 
