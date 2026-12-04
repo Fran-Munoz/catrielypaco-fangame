@@ -682,7 +682,8 @@
     const obs = [];
     let x = 47 * PXM, // primer obstáculo a los ~3,3 s
       prev = "",
-      streak = 0;
+      streak = 0,
+      prev2alto = false;
     const fin = (CFG.meta - 24) * PXM; // el último obstáculo queda cerca de la casa (sin tramo vacío al final)
     while (x < fin) {
       const alto = r() < 0.4;
@@ -695,8 +696,12 @@
       const prog = x / fin;
       // el hueco se mide en segundos de carrera: más seguidos que antes, pero siempre con tiempo de caer y volver a saltar
       const v = velAt(x / PXM);
-      let seg = 1.1 + r() * 0.5 - 0.25 * prog + Math.max(0, 3 - obs.length) * 0.3; // los 3 primeros, un poco más separados
-      if (alto) seg += 0.1; // después de agacharse, un poco más de aire
+      // más desafiante: huecos cortos (el salto dura ~0,58 s, así que siempre se puede), y a veces dos obstáculos bajos casi pegados que se saltan de una
+      let seg = 0.62 + r() * 0.38 - 0.12 * prog + Math.max(0, 3 - obs.length) * 0.35;
+      if (alto) seg += 0.12; // después de agacharse, un poco más de aire
+      if (prev2alto) seg += 0.12; // después de un obstáculo alto también
+      if (!alto && obs.length > 3 && r() < 0.22) seg = 0.26; // par pegado: un solo salto lo pasa
+      prev2alto = alto;
       const gap = v * PXM * seg;
       x += gap + TIPOS[t].w;
     }
@@ -1086,7 +1091,8 @@
     if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") agachar(false);
   });
   const j = $("b-jump"), d = $("b-duck");
-  j.addEventListener("pointerdown", (e) => { e.preventDefault(); saltar(); });
+  j.addEventListener("pointerdown", (e) => { e.preventDefault(); j.classList.add("on"); saltar(); });
+    ["pointerup","pointercancel","pointerleave"].forEach((ev) => j.addEventListener(ev, () => j.classList.remove("on")));
   d.addEventListener("pointerdown", (e) => { e.preventDefault(); agachar(true); });
   ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => d.addEventListener(ev, () => agachar(false)));
 
