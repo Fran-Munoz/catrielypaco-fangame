@@ -256,7 +256,7 @@
       c.globalCompositeOperation = "overlay"; c.globalAlpha = 0.2; c.drawImage(FX.cv, 0, 0, CW * k, CH * k); c.restore();
     }
   }
-  global.__CartaCumple = { render: render, CW: CW, CH: CH, artLista: function () { return artListo; }, alCargar: alCargar };
+  global.__CartaCumple = { arte: function () { return artListo || artFallo; }, render: render, CW: CW, CH: CH, artLista: function () { return artListo; }, alCargar: alCargar };
 })(window);
 
 (function () {
@@ -322,5 +322,359 @@
   function share(card, o) {
     return blob(card, o).then(function (b) { return window.FSCards ? FSCards.share(card, Object.assign({}, o, { blob: b })) : b; });
   }
-  window.CartaEspecial = { hacer: hacer, render: render, mount: mount, download: download, share: share };
+  window.CartaEspecial = { hacer: hacer, render: render, mount: mount, download: download, share: share, _arte: C.arte };
+})();
+
+(function () {
+  "use strict";
+  var CE = window.CartaEspecial, CW = 136, CH = 240;
+  var ua = navigator.userAgent;
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+  var mk = function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  var esperarArte = function () { return new Promise(function (r) { CE.render(mk(1, 1), { serial: "X" }, { scale: 1 }); var t = 0; (function w() { if (CE._arte() || t++ > 60) r(); else setTimeout(w, 100); })(); }); };
+
+  function cuadro(card, side, t, tilt, sc) {
+    var c = mk(1, 1);
+    CE.render(c, card, { scale: sc, side: side, t: t, tilt: tilt });
+    return c;
+  }
+
+  function jpg(card, side) {
+    return esperarArte().then(function () {
+      var c = cuadro(card, side, 1.5, 0, 6), o = mk(c.width + 120, c.height + 120), x = o.getContext("2d");
+      x.fillStyle = "#d9d6e0"; x.fillRect(0, 0, o.width, o.height);
+      x.drawImage(c, 60, 60);
+      return new Promise(function (res) { o.toBlob(function (b) { res(b); }, "image/jpeg", 0.94); });
+    });
+  }
+
+  function buildPalette(hist) {
+    var bins = [];
+    hist.forEach(function (v, k) { bins.push({ k: k, n: v[0], r: v[1] / v[0], g: v[2] / v[0], b: v[3] / v[0] }); });
+    var boxes = [bins];
+    while (boxes.length < 255) {
+      var bi = -1, best = 0, ch = "r";
+      boxes.forEach(function (bx, i) {
+        if (bx.length < 2) return;
+        ["r", "g", "b"].forEach(function (c) {
+          var lo = 255, hi = 0;
+          bx.forEach(function (e) { if (e[c] < lo) lo = e[c]; if (e[c] > hi) hi = e[c]; });
+          if (hi - lo > best) { best = hi - lo; bi = i; ch = c; }
+        });
+      });
+      if (bi < 0) break;
+      var bx2 = boxes[bi].sort(function (a, b) { return a[ch] - b[ch]; }), tot = 0;
+      bx2.forEach(function (e) { tot += e.n; });
+      var acc = 0, cut = 1;
+      for (var i = 0; i < bx2.length - 1; i++) { acc += bx2[i].n; cut = i + 1; if (acc >= tot / 2) break; }
+      boxes.splice(bi, 1, bx2.slice(0, cut), bx2.slice(cut));
+    }
+    var pal = new Uint8Array(256 * 3), lut = new Uint8Array(32768);
+    boxes.forEach(function (bx, i) {
+      var n = 0, r = 0, g = 0, b = 0;
+      bx.forEach(function (e) { n += e.n; r += e.r * e.n; g += e.g * e.n; b += e.b * e.n; lut[e.k] = i; });
+      pal[i * 3] = Math.round(r / n); pal[i * 3 + 1] = Math.round(g / n); pal[i * 3 + 2] = Math.round(b / n);
+    });
+    return { pal: pal, lut: lut };
+  }
+
+  function lzw(px) {
+    var MIN = 8, CLEAR = 256, EOI = 257, out = [], dictCode = new Uint16Array(1 << 20), dictGen = new Uint32Array(1 << 20);
+    var gen = 1, cur = 0, shift = 0, size = MIN + 1, next = EOI + 1;
+    function emit(code) {
+      cur |= code << shift; shift += size;
+      while (shift >= 8) { out.push(cur & 255); cur >>>= 8; shift -= 8; }
+    }
+    emit(CLEAR);
+    var ib = px[0];
+    for (var i = 1; i < px.length; i++) {
+      var k = px[i], key = (ib << 8) | k;
+      if (dictGen[key] === gen) { ib = dictCode[key]; continue; }
+      emit(ib);
+      if (next === 4096) { emit(CLEAR); gen++; size = MIN + 1; next = EOI + 1; }
+      else { if (next >= 1 << size) size++; dictGen[key] = gen; dictCode[key] = next++; }
+      ib = k;
+    }
+    emit(ib); emit(EOI);
+    if (shift > 0) out.push(cur & 255);
+    return out;
+  }
+
+  async function toGif(card, o) {
+    o = o || {};
+    await esperarArte();
+    var side = o.side || "front", sc = o.scale || 3, fps = o.fps || 10, n = Math.round(fps * (o.seconds || 3.5)), TR = 255;
+    var w = CW * sc, h = CH * sc, frames = [], hist = new Map();
+    for (var i = 0; i < n; i++) {
+      var t = i / fps, tilt = Math.sin((i / n) * Math.PI * 2) * 0.2;
+      var d = cuadro(card, side, t, tilt, sc).getContext("2d").getImageData(0, 0, w, h).data;
+      frames.push(d);
+      for (var p = 0; p < d.length; p += 12) {
+        if (d[p + 3] < 128) continue;
+        var k = ((d[p] >> 3) << 10) | ((d[p + 1] >> 3) << 5) | (d[p + 2] >> 3), e = hist.get(k);
+        if (!e) hist.set(k, (e = [0, 0, 0, 0]));
+        e[0]++; e[1] += d[p]; e[2] += d[p + 1]; e[3] += d[p + 2];
+      }
+      if (o.onProgress) o.onProgress((i / n) * 0.4);
+      await tick();
+    }
+    var bp = buildPalette(hist), pal = bp.pal, lut = bp.lut, parts = [];
+    var u16 = function (v) { return [v & 255, (v >> 8) & 255]; };
+    parts.push(new Uint8Array([71, 73, 70, 56, 57, 97].concat(u16(w), u16(h), [0xf7, 0, 0])), pal);
+    parts.push(new Uint8Array([0x21, 0xff, 0x0b, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0, 0, 0]));
+    var delay = Math.round(100 / fps), idx = new Uint8Array(w * h);
+    for (var f = 0; f < n; f++) {
+      var dd = frames[f];
+      for (var q = 0, pp = 0; pp < dd.length; pp += 4, q++)
+        idx[q] = dd[pp + 3] < 128 ? TR : lut[((dd[pp] >> 3) << 10) | ((dd[pp + 1] >> 3) << 5) | (dd[pp + 2] >> 3)];
+      frames[f] = null;
+      parts.push(new Uint8Array([0x21, 0xf9, 4, (2 << 2) | 1].concat(u16(delay), [TR, 0, 0x2c, 0, 0, 0, 0], u16(w), u16(h), [0, 8])));
+      var data = lzw(idx), blk = [];
+      for (var s = 0; s < data.length; s += 255) { var part = data.slice(s, s + 255); blk.push(part.length); for (var z = 0; z < part.length; z++) blk.push(part[z]); }
+      blk.push(0);
+      parts.push(new Uint8Array(blk));
+      if (o.onProgress) o.onProgress(0.4 + ((f + 1) / n) * 0.6);
+      await tick();
+    }
+    parts.push(new Uint8Array([0x3b]));
+    return new Blob(parts, { type: "image/gif" });
+  }
+
+  var VW = 720, VH = 1280;
+  function dibujarVideo(x, card, side, t) {
+    var g = x.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, "#2b2140"); g.addColorStop(1, "#1a1428");
+    x.fillStyle = g; x.fillRect(0, 0, VW, VH);
+    var c = cuadro(card, side, t, Math.sin(t * 1.6) * 0.25, 5);
+    x.drawImage(c, Math.round((VW - c.width) / 2), Math.round((VH - c.height) / 2));
+  }
+
+  function videoMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    return ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0] || "";
+  }
+  function videoSupported() { return !!(window.VideoEncoder && window.VideoFrame) || !!videoMime(); }
+
+  function recordVideoLive(card, o) {
+    return new Promise(function (resolve, reject) {
+      var mime = videoMime();
+      if (!mime || !HTMLCanvasElement.prototype.captureStream) return reject(new Error("Este navegador no puede grabar video"));
+      var c = mk(VW, VH), x = c.getContext("2d"), secs = o.seconds || 8, side = o.side || "front";
+      dibujarVideo(x, card, side, 0);
+      var rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 }), chunks = [];
+      rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+      rec.onerror = function (e) { reject(e.error || new Error("Error de grabación")); };
+      rec.onstop = function () { resolve(new Blob(chunks, { type: mime.split(";")[0] })); };
+      rec.start(250);
+      var t0 = performance.now();
+      (function loop() {
+        var t = (performance.now() - t0) / 1000;
+        dibujarVideo(x, card, side, t);
+        if (o.onProgress) o.onProgress(Math.min(1, t / secs));
+        if (t < secs) requestAnimationFrame(loop); else rec.stop();
+      })();
+    });
+  }
+
+  var u32 = function (n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; };
+  var u16b = function (n) { return [(n >> 8) & 255, n & 255]; };
+  var str4 = function (s) { return s.split("").map(function (c) { return c.charCodeAt(0); }); };
+  function box(type) {
+    var parts = Array.prototype.slice.call(arguments, 1).map(function (p) { return p instanceof Uint8Array ? p : new Uint8Array(p); }), len = 8;
+    parts.forEach(function (p) { len += p.length; });
+    var out = new Uint8Array(len);
+    out.set(u32(len).concat(str4(type)), 0);
+    var o = 8;
+    parts.forEach(function (p) { out.set(p, o); o += p.length; });
+    return out;
+  }
+  function muxMp4(samples, desc, W, H, fps) {
+    var TS = fps * 100, DUR = 100, n = samples.length, ms = Math.round((n / fps) * 1000);
+    var matrix = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 0, 0];
+    var zero = function (k) { return new Array(k).fill(0); };
+    var ftyp = box("ftyp", str4("isom"), u32(512), str4("isom"), str4("iso2"), str4("avc1"), str4("mp41"));
+    function moov(offset) {
+      var mvhd = box("mvhd", u32(0), u32(0), u32(0), u32(1000), u32(ms), u32(0x10000), u16b(0x100), zero(10), matrix, zero(24), u32(2));
+      var tkhd = box("tkhd", u32(3), u32(0), u32(0), u32(1), u32(0), u32(ms), zero(8), u16b(0), u16b(0), u16b(0), u16b(0), matrix, u32(W << 16), u32(H << 16));
+      var mdhd = box("mdhd", u32(0), u32(0), u32(0), u32(TS), u32(n * DUR), u16b(0x55c4), u16b(0));
+      var hdlr = box("hdlr", u32(0), u32(0), str4("vide"), zero(12), [86, 0]);
+      var vmhd = box("vmhd", u32(1), zero(8));
+      var dinf = box("dinf", box("dref", u32(0), u32(1), box("url ", u32(1))));
+      var avc1 = box("avc1", zero(6), u16b(1), zero(16), u16b(W), u16b(H), u32(0x480000), u32(0x480000), u32(0), u16b(1), zero(32), u16b(0x18), u16b(0xffff), box("avcC", new Uint8Array(desc)));
+      var stsd = box("stsd", u32(0), u32(1), avc1);
+      var stts = box("stts", u32(0), u32(1), u32(n), u32(DUR));
+      var keys = [];
+      samples.forEach(function (s, i) { if (s.key) keys = keys.concat(u32(i + 1)); });
+      var stss = box("stss", u32(0), u32(keys.length / 4), keys);
+      var stsc = box("stsc", u32(0), u32(1), u32(1), u32(n), u32(1));
+      var sizes = [];
+      samples.forEach(function (s) { sizes = sizes.concat(u32(s.data.length)); });
+      var stsz = box("stsz", u32(0), u32(0), u32(n), sizes);
+      var stco = box("stco", u32(0), u32(1), u32(offset));
+      var stbl = box("stbl", stsd, stts, stss, stsc, stsz, stco);
+      var minf = box("minf", vmhd, dinf, stbl);
+      var mdia = box("mdia", mdhd, hdlr, minf);
+      return box("moov", mvhd, box("trak", tkhd, mdia));
+    }
+    var moovLen = moov(0).length, mdatLen = 8 + samples.reduce(function (a, s) { return a + s.data.length; }, 0);
+    var head = moov(ftyp.length + moovLen + 8), mdat = new Uint8Array(mdatLen);
+    mdat.set(u32(mdatLen).concat(str4("mdat")), 0);
+    var off = 8;
+    samples.forEach(function (s) { mdat.set(s.data, off); off += s.data.length; });
+    return new Blob([ftyp, head, mdat], { type: "video/mp4" });
+  }
+
+  async function recordVideoFast(card, o) {
+    if (!window.VideoEncoder || !window.VideoFrame) throw new Error("Sin WebCodecs");
+    var fps = 24, n = Math.round(fps * (o.seconds || 8)), side = o.side || "front";
+    var cfg = { codec: "avc1.42001f", width: VW, height: VH, bitrate: 3000000, framerate: fps, avc: { format: "avc" } };
+    var sup = await VideoEncoder.isConfigSupported(cfg);
+    if (!sup || !sup.supported) throw new Error("Codec no disponible");
+    var samples = [], desc = null, failure = null;
+    var enc = new VideoEncoder({
+      output: function (chunk, meta) {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !desc) desc = new Uint8Array(meta.decoderConfig.description).slice();
+        var data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        samples.push({ data: data, key: chunk.type === "key" });
+      },
+      error: function (e) { failure = e; }
+    });
+    enc.configure(cfg);
+    var c = mk(VW, VH), x = c.getContext("2d");
+    for (var i = 0; i < n; i++) {
+      if (failure) throw failure;
+      dibujarVideo(x, card, side, i / fps);
+      var frame = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+      enc.encode(frame, { keyFrame: i % 48 === 0 });
+      frame.close();
+      while (enc.encodeQueueSize > 6) await tick();
+      if (i % 6 === 5) { if (o.onProgress) o.onProgress(i / n); await tick(); }
+    }
+    await enc.flush(); enc.close();
+    if (failure || !desc || samples.length < n / 2) throw failure || new Error("Video incompleto");
+    return muxMp4(samples, desc, VW, VH, fps);
+  }
+
+  async function recordVideo(card, o) {
+    o = o || {};
+    await esperarArte();
+    try { return await recordVideoFast(card, o); }
+    catch (e) { if (o.onProgress) o.onProgress(0); return recordVideoLive(card, o); }
+  }
+
+  function nombre(side, blob) {
+    var t = (blob && blob.type) || "", ext = /gif/.test(t) ? "gif" : /mp4/.test(t) ? "mp4" : /webm/.test(t) ? "webm" : /jpeg/.test(t) ? "jpg" : "png";
+    return "free-spirits-cumple-ca7riel-" + (side === "back" ? "reverso" : "frente") + "." + ext;
+  }
+  function bajar(file) {
+    var url = URL.createObjectURL(file.blob), a = document.createElement("a");
+    a.href = url; a.download = file.name; a.style.display = "none";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  }
+  function verImagenes(files) {
+    var urls = files.map(function (f) { return URL.createObjectURL(f.blob); }), ov = document.createElement("div");
+    ov.className = "image-view";
+    ov.innerHTML = '<div class="imgs">' + urls.map(function (u) { return '<img src="' + u + '" alt="Tu carta" />'; }).join("") + "</div><div>Mantén presionada cada imagen<br />y elige «Guardar» o «Descargar imagen»</div><button class=\"fs-btn\" type=\"button\">Cerrar</button>";
+    ov.querySelector("button").onclick = function () { ov.remove(); urls.forEach(function (u) { URL.revokeObjectURL(u); }); };
+    document.body.appendChild(ov);
+  }
+  function entregar(files, msg, ok) {
+    var names = files.length > 1 ? "Frente y reverso" : "Archivo";
+    var list = files.map(function (f) { return new File([f.blob], f.name, { type: f.blob.type }); });
+    if (isIOS) {
+      if (navigator.canShare && navigator.canShare({ files: list }))
+        navigator.share({ files: list }).then(function () { ok(names + " enviados al menú de guardado"); }).catch(function (e) { if (e && e.name === "AbortError") msg.textContent = ""; else verImagenes(files); });
+      else verImagenes(files);
+      return;
+    }
+    files.forEach(function (f, i) { setTimeout(function () { bajar(f); }, i * 600); });
+    if (isAndroid) {
+      msg.className = "msg ok";
+      msg.innerHTML = "✓ Descargando… ¿no aparecen en tu galería? <u style=\"cursor:pointer\">Ver imágenes</u>";
+      msg.querySelector("u").onclick = function () { verImagenes(files); };
+    } else ok("Guardados en tus descargas: " + names.toLowerCase());
+  }
+  function compartirUno(file, card, msg, ok) {
+    var f = new File([file.blob], file.name, { type: file.blob.type }), data = { files: [f], title: "Mi carta Free Spirits", text: "¡Soy espíritu libre! " + (card.serial || "") };
+    if (navigator.canShare && navigator.canShare(data)) {
+      navigator.share(data).then(function () { ok("Listo para compartir"); }).catch(function (e) { if (e && e.name === "AbortError") msg.textContent = ""; else { bajar(file); ok("Guardado en tus descargas"); } });
+      return;
+    }
+    bajar(file);
+    ok("Guardado en tus descargas: súbelo a tu historia");
+  }
+
+  function conectar(card, o) {
+    var saveBtn = o.save, shareBtn = o.share, msg = o.msg, root = o.root || document.body;
+    if (!msg) { msg = document.createElement("div"); msg.className = "msg"; shareBtn.parentNode.appendChild(msg); }
+    var ready = {}, failed = {}, vprog = 0, muerto = false, cola = Promise.resolve();
+    var vivo = function () { return !muerto && document.body.contains(saveBtn); };
+    function preparar(key, hacer) {
+      cola = cola.then(async function () {
+        if (!vivo()) return;
+        try { ready[key] = await hacer(); } catch (e) { failed[key] = true; }
+        if (vivo()) refrescar();
+      });
+    }
+    var lado = function () { return (o.side && o.side()) === "back" ? "back" : "front"; };
+    preparar("jpg-front", function () { return jpg(card, "front"); });
+    preparar("jpg-back", function () { return jpg(card, "back"); });
+    if (videoSupported()) preparar("video", function () { return recordVideo(card, { side: "front", seconds: 8, onProgress: function (v) { vprog = v; if (vivo()) refrescar(); } }); });
+    else failed.video = true;
+    preparar("gif-front", function () { return toGif(card, { side: "front" }); });
+    preparar("gif-back", function () { return toGif(card, { side: "back" }); });
+
+    var KINDS = { jpg: { label: "JPG · imagen", keys: ["jpg-front", "jpg-back"] }, gif: { label: "GIF · se mueve", keys: ["gif-front", "gif-back"] } };
+    var tiene = function (keys) { return keys.every(function (k) { return ready[k]; }); };
+    var roto = function (keys) { return keys.some(function (k) { return failed[k]; }); };
+
+    var hoja = document.createElement("div");
+    hoja.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(20,12,32,.6);display:none;align-items:center;justify-content:center;padding:16px;";
+    hoja.innerHTML = '<div style="background:#ebe6f7;border:3px solid #4a3a6a;max-width:320px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center;color:#2b2140;font-family:inherit">' +
+      '<b>Tu carta es especial</b><span style="font-size:.85em">Elige una opción<br>Se guardan 2 archivos: frente y reverso</span>' +
+      '<button class="fs-btn" data-kind="jpg" type="button"></button><button class="fs-btn" data-kind="gif" type="button"></button>' +
+      '<div class="msg"></div><button class="fs-btn ghost" data-cerrar type="button">Cerrar</button></div>';
+    root.appendChild(hoja);
+    var popMsg = hoja.querySelector(".msg"), abierta = function () { return hoja.style.display !== "none"; };
+    var destino = function () { return abierta() ? popMsg : msg; };
+    var ok = function (t) { var m = destino(); m.className = "msg ok"; m.textContent = "✓ " + t; };
+
+    function refrescar() {
+      Array.prototype.forEach.call(hoja.querySelectorAll("[data-kind]"), function (b) {
+        var k = KINDS[b.dataset.kind], listo = tiene(k.keys);
+        b.disabled = !listo;
+        b.textContent = k.label + (listo ? "" : roto(k.keys) ? " · no disponible" : " · preparando…");
+      });
+      var video = !failed.video, key = video ? "video" : "jpg-" + lado();
+      var listo2 = !!ready[key] || (video && failed.video && !!ready["jpg-" + lado()]);
+      shareBtn.disabled = !listo2;
+      shareBtn.textContent = listo2 ? "Compartir" : "Preparando para compartir…";
+      var pct = listo2 ? 0 : video ? Math.round(vprog * 100) : 0;
+      shareBtn.style.background = pct ? "linear-gradient(90deg, #7b5cb8 " + pct + "%, #1b1b1d " + pct + "%)" : "";
+    }
+    refrescar();
+    var timer = setInterval(function () { if (!vivo()) { clearInterval(timer); hoja.remove(); return; } refrescar(); }, 400);
+
+    function guardar(kind) {
+      var keys = KINDS[kind].keys;
+      if (!tiene(keys)) return;
+      entregar(keys.map(function (k, i) { return { blob: ready[k], name: nombre(i ? "back" : "front", ready[k]) }; }), popMsg, ok);
+    }
+    saveBtn.onclick = function () { popMsg.textContent = ""; hoja.style.display = "flex"; refrescar(); };
+    hoja.querySelector("[data-cerrar]").onclick = function () { hoja.style.display = "none"; };
+    hoja.addEventListener("click", function (e) { if (e.target === hoja) hoja.style.display = "none"; });
+    Array.prototype.forEach.call(hoja.querySelectorAll("[data-kind]"), function (b) { b.onclick = function () { guardar(b.dataset.kind); }; });
+    shareBtn.onclick = function () {
+      var video = !failed.video, blob = video ? ready.video : ready["jpg-" + lado()];
+      if (!blob) return;
+      compartirUno({ blob: blob, name: nombre(video ? "front" : lado(), blob) }, card, msg, ok);
+    };
+    return { destroy: function () { muerto = true; clearInterval(timer); hoja.remove(); shareBtn.style.background = ""; } };
+  }
+
+  CE.toGif = toGif; CE.recordVideo = recordVideo; CE.videoSupported = videoSupported; CE.conectar = conectar;
 })();

@@ -126,6 +126,7 @@
     </div>
 
     <script src="cards.js"></script>
+    <script src="cards-guardar.js"></script>
     <script src="cumple/carta-especial.js"></script>
     <script src="album.js"></script>
     <script src="firebase-config.js"></script>
@@ -176,6 +177,7 @@
         }
         $("b-reg").addEventListener("click", function () { FSInicio.abrir(abrir); });
         $("salir").addEventListener("click", function () { FSCuenta.salir().then(function () { nueva = null; abrir(); }); });
+        FSAlbum.onChange(function (u) { if (usuario && u === usuario) dibujar(); });
         FSCuenta.listo.then(abrir);
 
         FSAlbum.onChange(function (u) { if (u === usuario && !$("album").hidden) dibujar(); });
@@ -283,7 +285,7 @@
           }
         }
 
-        var vista = null, actual = null;
+        var vista = null, actual = null, conexion = null;
 
         function esCumple(c) { return !!c && (c.rojo || c.eventoId === "sabado-5-dic"); }
         function motor(c) { return c && !c.muestra && (c.evento || c.album === "toh") ? CardsEvento : FSCards; }
@@ -293,14 +295,23 @@
           $("v-stage").innerHTML = "";
           if (vista) vista.destroy();
           vista = (esCumple(c) && window.CartaEspecial ? CartaEspecial : motor(c)).mount($("v-stage"), c, { scale: 3 });
+          if (conexion) { conexion.destroy(); conexion = null; }
+          $("v-sh").disabled = false; $("v-sh").textContent = "Compartir"; $("v-sh").style.background = "";
+          $("v-dl").onclick = descargarNormal; $("v-sh").onclick = compartirNormal;
+          if (esCumple(c) && window.CartaEspecial && CartaEspecial.conectar)
+            conexion = CartaEspecial.conectar(c, { save: $("v-dl"), share: $("v-sh"), side: function () { return vista && vista.side; } });
+          else if (window.FSGuardar && motor(c) === FSCards && c.rarity && c.rarity !== "normal")
+            conexion = FSGuardar.conectar(c, { save: $("v-dl"), share: $("v-sh"), side: function () { return vista && vista.side; } });
           $("visor").hidden = false; document.body.style.overflow = "hidden";
         }
-        function cerrar() { $("visor").hidden = true; document.body.style.overflow = ""; if (vista) vista.destroy(); vista = null; $("v-stage").innerHTML = ""; }
+        function cerrar() { if (conexion) { conexion.destroy(); conexion = null; } $("visor").hidden = true; document.body.style.overflow = ""; if (vista) vista.destroy(); vista = null; $("v-stage").innerHTML = ""; }
         $("v-x").onclick = cerrar;
         $("visor").addEventListener("click", function (e) { if (e.target === this) cerrar(); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("visor").hidden) cerrar(); });
-        $("v-dl").onclick = function () { if (actual) (esCumple(actual) && window.CartaEspecial ? CartaEspecial : motor(actual)).download(actual, { side: vista && vista.side }); };
-        $("v-sh").onclick = function () { if (actual) (esCumple(actual) && window.CartaEspecial ? CartaEspecial : motor(actual)).share(actual, { side: vista && vista.side }); };
+        function descargarNormal() { if (actual) (esCumple(actual) && window.CartaEspecial ? CartaEspecial : motor(actual)).download(actual, { side: vista && vista.side }); }
+        function compartirNormal() { if (actual) (esCumple(actual) && window.CartaEspecial ? CartaEspecial : motor(actual)).share(actual, { side: vista && vista.side }); }
+        $("v-dl").onclick = descargarNormal;
+        $("v-sh").onclick = compartirNormal;
 
       })();
     </script>

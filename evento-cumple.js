@@ -1,19 +1,8 @@
-// *** VERSIÓN DE PRUEBA (tira + botón siempre visibles). Para subir al repo usa evento-cumple.js ***
-// Entrada al evento "Cumple de Ca7riel", en la pantalla de inicio (donde se elige personaje
-// para entrar al Free Spirits Center).
-//   · Antes del sábado: un aviso que dice que el evento empieza el sábado a las 00:00 (con cuenta regresiva).
-//   · El sábado 5 de diciembre a las 00:00 (hora de Chile): el aviso pasa a ser un botón que abre el juego.
-//   · Antes de esa hora se ve SOLO la tira (también en tu computador). Para PROBAR el botón antes de tiempo: agrega ?cumple=abierto
-//     (o ?cumple=ambos para ver las dos).
-// No modifica game.js: solo lee state.scene / state.phase, igual que inicio.js.
-//
-// Pruebas:  ?cumple=cerrado (solo la tira) · ?cumple=abierto (solo el botón) · ?cumple=ambos (las dos) · ?hoy=2026-12-05T00:00:00-03:00
-
 (function () {
   "use strict";
 
   const EVENTO = {
-    abreAt: "2026-12-05T00:00:00-03:00", // sábado 5 de diciembre, 00:00 hora de Chile
+    abreAt: "2026-12-05T00:00:00-03:00",
     url: "cumple/index.html",
     nombre: "CUMPLE DE CA7RIEL",
   };
@@ -22,11 +11,11 @@
   const falso = Date.parse(q.get("hoy") || "");
   const ajuste = isNaN(falso) ? 0 : falso - Date.now();
   const ahora = () => Date.now() + ajuste;
-  // "cerrado" = solo la tira · "abierto" = solo el botón · "ambos" = las dos (para probar)
+
   function estadoEvento() {
     const f = q.get("cumple");
     if (f === "abierto" || f === "cerrado" || f === "ambos") return f;
-    return "ambos"; // VERSIÓN DE PRUEBA: siempre muestra la tira y el botón (no subir al repo)
+    return ahora() >= Date.parse(EVENTO.abreAt) ? "abierto" : "cerrado";
   }
   const abierto = () => estadoEvento() !== "cerrado";
   const p2 = (n) => String(n).padStart(2, "0");
@@ -44,16 +33,12 @@
     #evento-cumple .led, #evento-cumple a.led { position: relative; display: block; overflow: hidden; white-space: nowrap; text-decoration: none;
       padding: 3px 0 4px; font-family: 'VT323', monospace; font-size: clamp(16px, 2vw, 24px); line-height: 1; letter-spacing: .05em;
       color: #f6a6cf; border: 2px solid #7b5cb8; border-radius: 4px; box-shadow: inset 0 0 6px #000;
-      /* los puntos de LED van DETRÁS de las letras (así el texto queda nítido) */
       background-color: #1d1823; background-image: radial-gradient(circle at center, #34293f 0, #34293f 1px, transparent 1.4px); background-size: 4px 4px; }
-    /* el texto va dos veces seguido: cuando el primero sale, el segundo ya está entrando (sin espacio vacío) */
-    /* el texto corre siempre a la misma velocidad, sin pausas ni aceleraciones */
     #evento-cumple .led .ent { padding-left: 60px; }
     #evento-cumple .led .run { display: inline-block; animation: evc-marquee var(--dur, 14s) linear infinite; }
     #evento-cumple .led .run span { display: inline-block; padding-right: 3.5em; }
     @keyframes evc-marquee { to { transform: translateX(-50%); } }
-    /* BOTÓN del evento: estilo arcade, grueso, con sombra dura que se hunde al apretar (distinto de la tira) */
-    /* el botón va siempre al costado, centrado en el muro derecho del edificio (al alcance del pulgar en el celular), para no tapar a los personajes */
+    #tooltip { z-index: 9; }
     #evento-boton { position: absolute; left: 81.5%; top: 52.8%; transform: translate(-50%, -50%); z-index: 7; }
     #evento-boton.hidden { display: none; }
     #evento-boton a.evb { position: relative; display: flex; align-items: center; gap: 9px; text-decoration: none; cursor: pointer; overflow: hidden;
@@ -72,7 +57,6 @@
     #evento-boton a.evb:active { animation: none; transform: translateY(5px); box-shadow: 0 0 0 3px #7b5cb8, 0 1px 0 3px #7b5cb8, 0 0 10px 2px rgba(217, 82, 156, .45); }
     @keyframes evb-salto { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
     @keyframes evb-brillo { 0%, 60% { left: -40px; } 100% { left: 120%; } }
-    /* celular en vertical: el juego se gira, así que el botón se hace más chico */
     @media (orientation: portrait) and (max-width: 700px) {
       #evento-boton a.evb { gap: 6px; padding: 3px 8px 4px 6px; border-width: 2px; box-shadow: 0 0 0 2px #7b5cb8, 0 4px 0 2px #7b5cb8, 0 0 10px 2px rgba(217, 82, 156, .45); }
       #evento-boton .evb .ic { width: 18px; height: 18px; font-size: 10px; border-width: 1px; }
@@ -99,14 +83,14 @@
     if (!cont.firstChild) cont.innerHTML = '<div class="led" role="status"><div class="ent"><div class="run" id="evc-run"><span></span><span aria-hidden="true"></span></div></div></div>';
     const run = document.getElementById("evc-run");
     if (!run) return;
-    // mensaje corto; la cuenta regresiva se actualiza cada minuto (así el texto no "salta")
+
     const f = falta().replace(/ \d+S$/, "");
     const txt = "★ EVENTO ESPECIAL · " + EVENTO.nombre + " · EMPIEZA EL SÁBADO A LAS 00:00 · FALTAN " + f + " ★";
     if (run.dataset.v !== txt) {
       run.dataset.v = txt;
       run.children[0].textContent = txt;
       run.children[1].textContent = txt;
-      // velocidad constante: unos 55 píxeles por segundo, sin importar el largo del texto
+
       requestAnimationFrame(() => run.style.setProperty("--dur", Math.max(8, run.children[0].offsetWidth / 55) + "s"));
     }
   }
@@ -114,8 +98,8 @@
   const enLaEntrada = () => typeof state !== "undefined" && state.scene === "exterior" && state.phase === "choose";
   function revisar() {
     const ver = enLaEntrada(), e = estadoEvento();
-    cont.classList.toggle("hidden", !ver || e === "abierto"); // la tira se ve hasta que abre el evento
-    btnEl.classList.toggle("hidden", !ver || e === "cerrado"); // el botón, desde que abre
+    cont.classList.toggle("hidden", !ver || e === "abierto");
+    btnEl.classList.toggle("hidden", !ver || e === "cerrado");
     if (ver) pintar();
   }
   setInterval(revisar, 1000);

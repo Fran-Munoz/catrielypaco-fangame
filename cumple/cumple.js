@@ -989,9 +989,13 @@
       '<p class="album-note nueva">Ya ganaste esta carta</p>' +
       '<p class="nota-chica">Es una carta única: solo se puede tener una y ya está en tu álbum.</p>' +
       '<div class="slot"></div><p class="hint">Toca la carta para girarla</p>' +
+      '<div class="row"><button class="fs-btn icon-btn" id="c-save" type="button" title="Descargar" aria-label="Descargar">' + DOWNLOAD_ICON + "</button>" +
+      '<button class="fs-btn" id="c-share" type="button">Compartir</button></div>' +
       '<div class="stack"><button class="fs-btn" id="c-album" type="button">Ver mi álbum</button>' +
-      '<button class="fs-btn ghost" id="c-replay" type="button">Jugar de nuevo</button></div></div></div>';
+      '<button class="fs-btn ghost" id="c-replay" type="button">Jugar de nuevo</button></div>' +
+      '<div class="msg" id="c-msg"></div></div></div>';
     vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), previa, { scale: 3 });
+    CartaEspecial.conectar(previa, { save: m.querySelector("#c-save"), share: m.querySelector("#c-share"), msg: m.querySelector("#c-msg"), root: m, side: () => vistaCarta.side });
     m.querySelector("#c-album").onclick = () => { location.href = "../album.html" + (u ? "" : "?invitado=1"); };
     m.querySelector("#c-replay").onclick = () => cerrarCarta(true);
   }
@@ -1038,16 +1042,7 @@
       '<button class="fs-btn ghost" id="c-replay" type="button">Jugar de nuevo</button></div>' +
       '<div class="msg" id="c-msg"></div></div></div>';
     vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), card, { scale: 3 });
-    const msg = m.querySelector("#c-msg");
-    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    m.querySelector("#c-save").onclick = async () => {
-      if (iOS) { const r = await CartaEspecial.share(card, { side: vistaCarta.side }); msg.textContent = r === "downloaded" ? "Guardada en tus descargas" : ""; }
-      else { await CartaEspecial.download(card, { side: vistaCarta.side }); msg.textContent = "Guardada en tus descargas"; }
-    };
-    m.querySelector("#c-share").onclick = async () => {
-      const r = await CartaEspecial.share(card, { side: vistaCarta.side });
-      msg.textContent = r === "downloaded" ? "Guardada en tus descargas" : "";
-    };
+    CartaEspecial.conectar(card, { save: m.querySelector("#c-save"), share: m.querySelector("#c-share"), msg: m.querySelector("#c-msg"), root: m, side: () => vistaCarta.side });
     m.querySelector("#c-album").onclick = () => { location.href = "../album.html?nueva=" + card.serial + (u ? "" : "&invitado=1"); };
     m.querySelector("#c-replay").onclick = () => cerrarCarta(true);
 
