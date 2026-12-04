@@ -128,6 +128,7 @@
     </div>
 
     <script src="cards.js"></script>
+    <script src="cumple/carta-especial.js"></script>
     <script src="album.js"></script>
     <script src="firebase-config.js"></script>
     <script src="cuenta.js"></script>
@@ -233,7 +234,7 @@
             if (c && c.muestra) {
               // carta de prueba mientras la carta especial no está diseñada
               var cv0 = document.createElement("canvas");
-              FSCards.render(cv0, c, { scale: 2, t: c.rarity === "normal" ? 0 : 2.5 });
+              (c.rojo && window.CartaEspecial ? CartaEspecial : FSCards).render(cv0, c, { scale: 2, t: 2.5 });
               d.appendChild(cv0);
               var b0 = document.createElement("button");
               b0.type = "button"; b0.className = "open"; b0.setAttribute("aria-label", u.titulo);
@@ -298,15 +299,15 @@
           $("v-t").textContent = String(n).padStart(2, "0") + " · " + sc.title + (c.evento ? " · Única" : " · " + LABEL[c.rarity]);
           $("v-stage").innerHTML = "";
           if (vista) vista.destroy();
-          vista = motor(c).mount($("v-stage"), c, { scale: 3 });
+          vista = (c.rojo && window.CartaEspecial ? CartaEspecial : motor(c)).mount($("v-stage"), c, { scale: 3 });
           $("visor").hidden = false; document.body.style.overflow = "hidden";
         }
         function cerrar() { $("visor").hidden = true; document.body.style.overflow = ""; if (vista) vista.destroy(); vista = null; $("v-stage").innerHTML = ""; }
         $("v-x").onclick = cerrar;
         $("visor").addEventListener("click", function (e) { if (e.target === this) cerrar(); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("visor").hidden) cerrar(); });
-        $("v-dl").onclick = function () { if (actual) motor(actual).download(actual, { side: vista && vista.side }); };
-        $("v-sh").onclick = function () { if (actual) motor(actual).share(actual, { side: vista && vista.side }); };
+        $("v-dl").onclick = function () { if (actual) (actual.rojo && window.CartaEspecial ? CartaEspecial : motor(actual)).download(actual, { side: vista && vista.side }); };
+        $("v-sh").onclick = function () { if (actual) (actual.rojo && window.CartaEspecial ? CartaEspecial : motor(actual)).share(actual, { side: vista && vista.side }); };
 
       })();
     </script>

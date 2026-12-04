@@ -84,8 +84,15 @@
   function addEvento(card, user, eventoId) {
     const data = load(user);
     const same = (c) => c.evento && (eventoId ? c.eventoId === eventoId : c.sceneId === card.sceneId);
-    if (data.cards.some(same)) {
-      return { nueva: false, total: data.cards.filter((c) => c.evento).length };
+    const prev = data.cards.find(same);
+    if (prev) {
+      // Una carta "pendiente" (sin dibujo) se reemplaza por la carta de prueba, y la de prueba por la oficial.
+      const marcador = prev.pendiente && !prev.muestra;
+      const prueba = prev.muestra && !card.muestra && !card.pendiente;
+      if (!marcador && !prueba) return { nueva: false, total: data.cards.filter((c) => c.evento).length };
+      data.cards = data.cards.map((c) => (c === prev ? Object.assign({}, card, { evento: true }, eventoId ? { eventoId } : {}) : c));
+      write(user, data);
+      return { nueva: true, total: data.cards.filter((c) => c.evento).length };
     }
     data.cards.push(Object.assign({}, card, { evento: true }, eventoId ? { eventoId } : {}));
     write(user, data);

@@ -31,6 +31,9 @@
 
   const W = 320,
     H = 180,
+    SS = 4, // la escena final se dibuja con 4 píxeles de pantalla por píxel del dibujo: así el sofá y la familia se pueden agrandar 1,25× (5 px) sin que se vean borrosos
+    ANCHO_FINAL = 420,
+    ALTO_FINAL = 252, // alto del lienzo en la escena final (más piso para el cartel)
     GY = 146, // la línea del piso (donde pisan los pies)
     PXM = 9, // píxeles por metro
     PX = 104; // posición de Ca7riel en pantalla
@@ -252,17 +255,16 @@
   }
   function drawSofa(t) {
     const O = OUTLINE;
+    const HV = ALTO_FINAL, AN = ANCHO_FINAL, DX = (AN - W) / 2; // la escena final es más ancha y más alta: se centra el dibujo original
+    ctx.save();
+    ctx.translate(DX, 0);
     // pared con zócalo y piso de madera
-    ctx.fillStyle = "#d6cdbd"; ctx.fillRect(0, 0, W, 98);
-    ctx.fillStyle = "#cbc1b0"; for (let x = 0; x < W; x += 40) ctx.fillRect(x, 0, 1, 90);
-    ctx.fillStyle = "#bfb4a1"; ctx.fillRect(0, 90, W, 8);
-    ctx.fillStyle = "#a8805a"; ctx.fillRect(0, 98, W, H - 98);
-    ctx.fillStyle = "#946e4a"; for (let y = 106; y < H; y += 12) ctx.fillRect(0, y, W, 1);
-    ctx.fillStyle = "#8a6444"; for (let y = 98; y < H; y += 12) for (let x = ((y / 12) % 2) * 20; x < W; x += 40) ctx.fillRect(x, y, 1, 8);
-    // alfombra
-    ctx.fillStyle = O; ctx.fillRect(40, 108, 240, 22);
-    ctx.fillStyle = "#c98a8a"; ctx.fillRect(42, 110, 236, 18);
-    ctx.fillStyle = "#e8c0a8"; for (let x = 46; x < 276; x += 12) ctx.fillRect(x, 114, 6, 2), ctx.fillRect(x + 6, 122, 6, 2);
+    ctx.fillStyle = "#dcd8e4"; ctx.fillRect(-DX, 0, AN, 98);
+    ctx.fillStyle = "#d1ccdc"; for (let x = -DX; x < W + DX; x += 40) ctx.fillRect(x, 0, 1, 90);
+    ctx.fillStyle = "#b9b3c9"; ctx.fillRect(-DX, 90, AN, 8);
+    ctx.fillStyle = "#a8805a"; ctx.fillRect(-DX, 98, AN, HV - 98);
+    ctx.fillStyle = "#946e4a"; for (let y = 106; y < HV; y += 12) ctx.fillRect(-DX, y, AN, 1);
+    ctx.fillStyle = "#8a6444"; for (let y = 98; y < HV; y += 12) for (let x = -DX + (((y / 12) % 2) * 20); x < W + DX; x += 40) ctx.fillRect(x, y, 1, 8);
     // ventana con cortinas
     ctx.fillStyle = O; ctx.fillRect(12, 16, 62, 58);
     ctx.fillStyle = "#1d1747"; ctx.fillRect(14, 18, 58, 54);
@@ -277,7 +279,7 @@
     ctx.fillStyle = "rgba(255,233,168,.20)"; ctx.fillRect(270, 28, 44, 72);
     ctx.fillStyle = O; ctx.fillRect(282, 26, 24, 18); ctx.fillStyle = "#ffe9a8"; ctx.fillRect(284, 28, 20, 14);
     // globos de cumpleaños
-    [["#f3a0a6", 258, 30], ["#9fd6f0", 270, 24], ["#ffd98a", 250, 40]].forEach(([c, x, y], i) => {
+    [["#ee6aae", 258, 30], ["#cbbbee", 270, 24], ["#7b5cb8", 250, 40]].forEach(([c, x, y], i) => {
       const by = y + Math.round(Math.sin(t * 1.6 + i * 2) * 1.5);
       ctx.fillStyle = O; ctx.fillRect(x - 1, by - 1, 12, 14);
       ctx.fillStyle = c; ctx.fillRect(x, by, 10, 12);
@@ -287,11 +289,16 @@
     // título
     const tit = "FELIZ CUMPLE CA7RIEL";
     ctx.fillStyle = O; ctx.fillRect(160 - textW(tit, 2) / 2 - 7, 4, textW(tit, 2) + 14, 19);
-    ctx.fillStyle = "#f3a0a6"; ctx.fillRect(160 - textW(tit, 2) / 2 - 5, 6, textW(tit, 2) + 10, 15);
+    ctx.fillStyle = "#7b5cb8"; ctx.fillRect(160 - textW(tit, 2) / 2 - 5, 6, textW(tit, 2) + 10, 15);
+    ctx.fillStyle = "#ee6aae"; ctx.fillRect(160 - textW(tit, 2) / 2 - 5, 19, textW(tit, 2) + 10, 2); // filo rosado
     text(tit, 160 - textW(tit, 2) / 2, 9, "#fff", 2);
 
     ctx.save();
-    ctx.translate(0, 10); // plano más cercano: el sofá y los personajes bajan y se ven más grandes
+    ctx.translate(160, 156); ctx.scale(1.25, 1.25); ctx.translate(-160, -124); // el sofá y la familia, un poco más grandes (apoyados en el mismo piso)
+    // alfombra de siempre, agrandada junto con el sofá
+    ctx.fillStyle = O; ctx.fillRect(40, 98, 240, 22);
+    ctx.fillStyle = "#c98a8a"; ctx.fillRect(42, 100, 236, 18);
+    ctx.fillStyle = "#e8c0a8"; for (let x = 46; x < 276; x += 12) ctx.fillRect(x, 104, 6, 2), ctx.fillRect(x + 6, 112, 6, 2);
     // sofá verde oliva: respaldo con cojines, brazos redondeados, asiento y patas
     const SX = 36, SW = 248;
     ctx.fillStyle = O; ctx.fillRect(SX, 58, SW, 52); ctx.fillRect(SX + 2, 56, SW - 4, 2);
@@ -368,6 +375,57 @@
       heart(mm - 10 + i * 10, Math.round(hy), i % 2 ? "#ffd98a" : "#f3a0a6");
     }
     ctx.restore();
+    // ambientación del piso extra: a los lados y abajo, dejando libre el centro para el cartel
+    if (HV > H) {
+      const R = (col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+      // lado izquierdo: planta en maceta, ovillo, plato con pescado y ratón de juguete
+      ctx.save(); ctx.translate(-48, -30);
+      R(O, 10, 196, 26, 30); R("#c98a6a", 12, 198, 22, 26); R("#a86f52", 12, 198, 22, 4); R("#8a5a42", 12, 220, 22, 4);
+      R("#5f7f4a", 22, 168, 3, 28); R("#5f7f4a", 16, 176, 3, 20); R("#5f7f4a", 29, 174, 3, 22);
+      R(O, 12, 160, 14, 10); R("#7fa05f", 13, 161, 12, 8); R(O, 26, 166, 14, 10); R("#8fb06f", 27, 167, 12, 8); R(O, 4, 172, 14, 10); R("#6f9050", 5, 173, 12, 8);
+      ctx.restore();
+      ctx.save(); ctx.translate(-4, 12);
+      R(O, -34, 192, 14, 12); R(O, -36, 194, 18, 8); R("#f3a0a6", -34, 194, 14, 8); R("#f3a0a6", -32, 192, 10, 12); R("#d9737a", -32, 197, 10, 1); R("#d9737a", -30, 194, 1, 8); R("#d9737a", -22, 202, 14, 1);
+      R(O, -34, 214, 28, 12); R("#66a0c8", -32, 216, 24, 8); R("#ffd98a", -28, 214, 14, 3); R("#4a7ea0", -32, 222, 24, 2);
+      R(O, -4, 206, 12, 7); R("#b8b0b8", -3, 207, 10, 5); R("#f3a0a6", -5, 205, 3, 3); R("#8c848c", 7, 209, 7, 1);
+      ctx.restore();
+      // lado derecho: regalos en el piso
+      ctx.save(); ctx.translate(22, 0);
+      R(O, 312, 202, 34, 24); R("#7b5cb8", 314, 204, 30, 20); R("#ee6aae", 327, 204, 4, 20); R("#ee6aae", 314, 213, 30, 4);
+      R(O, 318, 190, 22, 14); R("#cbbbee", 320, 192, 18, 10); R("#ee6aae", 328, 192, 3, 10); R("#ee6aae", 320, 196, 18, 2);
+      ctx.restore();
+      // invitado alto y flaco, con los brazos arriba, junto al sillón (a la derecha)
+      ctx.save(); ctx.translate(52 + 299, -26 + 214); // anclado a los pies
+      const K = 1.15; // un poco más grande, sin pasar a la familia del sofá
+      const RS = (col, x, y, w, h) => { const x1 = Math.round((x - 299) * K), y1 = Math.round((y - 214) * K), x2 = Math.round((x + w - 299) * K), y2 = Math.round((y + h - 214) * K); R(col, x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)); };
+      {
+        const w = Math.round(Math.sin(t * 5) * 1.5); // saluda moviendo los brazos
+        const SH = "#3a3f6b", PL = "#e0b89a";
+        const P = [ // [color, x, y, w, h]
+          ["#2a2a35", 294, 190, 5, 24], ["#2a2a35", 300, 190, 5, 24], ["#1b1b1d", 293, 212, 7, 4], ["#1b1b1d", 300, 212, 7, 4], // piernas y zapatos
+          [SH, 293, 156, 12, 36],                                                                                           // camisa abierta
+          [SH, 291, 152 + w, 3, 7], [SH, 289, 146 + w, 3, 7], [SH, 287, 140 + w, 3, 7],                                      // brazo izquierdo arriba
+          [SH, 305, 152 + w, 3, 7], [SH, 307, 146 + w, 3, 7], [SH, 309, 140 + w, 3, 7],                                      // brazo derecho arriba
+          [PL, 285, 134 + w, 4, 6], [PL, 310, 134 + w, 4, 6],                                                                // manos
+          [PL, 296, 152, 6, 5],                                                                                              // cuello
+          [PL, 293, 141, 12, 12],                                                                                            // cara
+          ["#d8d4cc", 290, 141, 3, 8], ["#d8d4cc", 305, 141, 3, 8],                                                          // pelo canoso a los lados
+          ["#2b3a67", 294, 134, 10, 6], ["#2b3a67", 291, 139, 15, 3],                                                        // gorro con visera
+        ];
+        P.forEach(([, x, y, ww, hh]) => RS(O, x - 1, y - 1, ww + 2, hh + 2));
+        P.forEach(([col, x, y, ww, hh]) => RS(col, x, y, ww, hh));
+        RS("#d9ae8e", 297, 157, 4, 33);                                   // pecho
+        RS("#6b6fa0", 294, 160, 2, 2); RS("#6b6fa0", 302, 168, 2, 2); RS("#6b6fa0", 295, 177, 2, 2); RS("#6b6fa0", 303, 183, 2, 2); RS("#6b6fa0", 302, 159, 2, 2); // estampado
+        RS("#c8c8d0", 296, 157, 1, 8); RS("#c8c8d0", 301, 157, 1, 8); RS("#c8c8d0", 297, 165, 1, 5); RS("#c8c8d0", 300, 165, 1, 5); RS("#e0c060", 298, 170, 2, 3); // cadenas
+        RS("#1b1b1d", 293, 145, 12, 3); RS("#6a7088", 294, 145, 2, 1); RS("#6a7088", 300, 145, 2, 1); // lentes oscuros
+        RS("#b87a6a", 297, 150, 4, 1);                                   // boca
+        RS("#f4f4f4", 301, 150, 6, 1); RS("#f08040", 307, 150, 1, 1);     // cigarro
+      }
+      ctx.restore();
+      // confeti en el piso
+      [[10, 150, "#f3a0a6"], [188, 154, "#cbbbee"], [120, 165, "#ee6aae"], [210, 148, "#7b5cb8"], [44, 150, "#ee6aae"], [262, 160, "#f3a0a6"], [172, 164, "#fff"], [92, 160, "#7b5cb8"], [-20, 160, "#ee6aae"], [300, 170, "#9fd6f0"]].forEach(([x, y, col]) => R(col, x, y, 3, 2));
+    }
+    ctx.restore(); // fin del centrado horizontal
   }
 
   /* ---------- Cosas de la calle ---------- */
@@ -619,6 +677,7 @@
   const keys = { duck: false };
 
   function nuevaPartida() {
+    if (cv.height !== H || cv.width !== W) { cv.width = W; cv.height = H; ctx.imageSmoothingEnabled = false; }
     const r = rng((Math.random() * 1e9) | 0);
     const obs = [];
     let x = 47 * PXM, // primer obstáculo a los ~3,3 s
@@ -756,6 +815,7 @@
     if (g && g.shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
     if (g && estado === "won") {
       // al entrar a casa: escena en el sofá
+      ctx.scale(SS, SS);
       drawSofa(t);
       for (const c of g.confeti) { ctx.fillStyle = c.c; ctx.fillRect(c.x | 0, c.y | 0, 2, 3); }
       ctx.restore();
@@ -814,10 +874,12 @@
   function mostrar(html, abajo) {
     box.innerHTML = html;
     panel.classList.toggle("abajo", !!abajo);
+    $("wrap").classList.toggle("ganado", !!abajo);
     panel.classList.remove("hidden");
     $("b-duck").style.visibility = $("b-jump").style.visibility = "hidden";
   }
   function ocultar() {
+    $("wrap").classList.remove("ganado");
     panel.classList.add("hidden");
     $("b-duck").style.visibility = $("b-jump").style.visibility = "visible";
   }
@@ -880,7 +942,7 @@
   // Pasos igual que en el Free Spirits Center: con sesión, la carta sale directo; de invitado, primero se pide el nombre.
   async function abrirCarta() {
     const m = $("cardmodal");
-    if (!m || !window.FSCards) { // sin motor de cartas: solo se guarda la carta pendiente
+    if (!m || !window.FSCards || !window.CartaEspecial) { // sin motor de cartas: solo se guarda la carta pendiente
       $("carta-msg").innerHTML = await entregarCarta();
       return;
     }
@@ -926,7 +988,7 @@
     const m = $("cardmodal");
     // sin cuenta (invitado), la carta usa el nombre como usuario, igual que en el centro
     const usuarioCarta = u || limpiarUsuario(nombre.replace(/ /g, "_")) || "free_spirit";
-    const card = FSCards.roll({ username: usuarioCarta, name: nombre, rarity: "holo" });
+    const card = CartaEspecial.hacer(usuarioCarta, nombre); // carta provisoria: siempre la misma, roja y con todos los efectos
     m.classList.remove("hidden");
     m.innerHTML =
       '<div class="box"><div class="box-head">Carta especial · Cumple de Ca7riel</div><div class="box-body">' +
@@ -939,15 +1001,15 @@
       '<div class="stack"><button class="fs-btn" id="c-album" type="button">Ver mi álbum</button>' +
       '<button class="fs-btn ghost" id="c-replay" type="button">Jugar de nuevo</button></div>' +
       '<div class="msg" id="c-msg"></div></div></div>';
-    vistaCarta = FSCards.mount(m.querySelector(".slot"), card, { scale: 3 });
+    vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), card, { scale: 3 });
     const msg = m.querySelector("#c-msg");
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     m.querySelector("#c-save").onclick = async () => {
-      if (iOS) { const r = await FSCards.share(card, { side: vistaCarta.side }); msg.textContent = r === "downloaded" ? "Guardada en tus descargas" : ""; }
-      else { await FSCards.download(card, { side: vistaCarta.side }); msg.textContent = "Guardada en tus descargas"; }
+      if (iOS) { const r = await CartaEspecial.share(card, { side: vistaCarta.side }); msg.textContent = r === "downloaded" ? "Guardada en tus descargas" : ""; }
+      else { await CartaEspecial.download(card, { side: vistaCarta.side }); msg.textContent = "Guardada en tus descargas"; }
     };
     m.querySelector("#c-share").onclick = async () => {
-      const r = await FSCards.share(card, { side: vistaCarta.side });
+      const r = await CartaEspecial.share(card, { side: vistaCarta.side });
       msg.textContent = r === "downloaded" ? "Guardada en tus descargas" : "";
     };
     m.querySelector("#c-album").onclick = () => { location.href = "../album.html?nueva=" + card.serial + (u ? "" : "&invitado=1"); };
@@ -968,15 +1030,16 @@
 
   async function ganar() {
     estado = "won";
+    cv.width = ANCHO_FINAL * SS; cv.height = ALTO_FINAL * SS; ctx.imageSmoothingEnabled = false; // lienzo más alto: más piso para el cartel dentro de la escena
     pista("souvenir"); // aparece la pantalla dentro de la casa: empieza souvenir
     for (let i = 0; i < 160; i++)
-      G.confeti.push({ x: Math.random() * W, y: -Math.random() * 120, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 60, c: ["#f3a0a6", "#e8c25a", "#9fd6f0", "#b6e3a4", "#fff"][i % 5] });
+      G.confeti.push({ x: Math.random() * ANCHO_FINAL, y: -Math.random() * 120, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 60, c: ["#ee6aae", "#b79ae6", "#7b5cb8", "#cbbbee", "#fff"][i % 5] });
     mostrar(
-      "<h1>¡FELICIDADES! ¡GANASTE EL EVENTO!</h1><p>Feliz Cumpleaños, Ca7riel</p>" +
-        '<p class="mute" id="carta-msg"></p>' +
-        '<div class="btns"><button id="b-carta" type="button" style="flex:1 1 100%">★ CLICK AQUÍ PARA OBTENER TU CARTA ★</button>' +
-        '<button id="b-otra" type="button" class="sec">JUGAR DE NUEVO</button><a class="btn sec" href="../index.html">← Free Spirits</a></div>',
-      true // el cartel va abajo para que se vea la casa y el confeti
+      '<div class="box-head">¡Felicidades! ¡Ganaste el evento!</div><div class="box-body">' +
+        '<p class="felic">Feliz Cumpleaños, Ca7riel</p><p class="mute" id="carta-msg"></p>' +
+        '<div class="filas"><button id="b-carta" type="button" class="fs-btn principal">Click aquí para obtener tu carta</button>' +
+        '<button id="b-otra" type="button" class="fs-btn ghost">Jugar de nuevo</button><a class="fs-btn ghost" href="../index.html">← Free Spirits</a></div></div>',
+      true // el cartel va en la franja de abajo para que se vea la casa y el confeti
     );
     $("b-otra").onclick = jugar;
     $("b-carta").onclick = abrirCarta;
@@ -1035,7 +1098,7 @@
     if (G && (estado === "play" || estado === "arriving" || estado === "won")) {
       if (estado !== "won") update(dt);
       else G.t += dt;
-      for (const c of G.confeti) { c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > H) c.y = -4; }
+      for (const c of G.confeti) { c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > ALTO_FINAL) c.y = -4; }
     }
     draw();
     requestAnimationFrame(loop);
