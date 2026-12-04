@@ -3,7 +3,7 @@
 (function () {
 
   const CFG = {
-    abreAt: "2026-12-05T00:00:00-03:00",
+    abreAt: "2026-12-04T20:19:00-03:00",
     meta: 900,
     velocidad: 14,
     velocidadMax: 36,
@@ -14,6 +14,15 @@
     esquive: 0.035,
     eventoId: "sabado-5-dic",
   };
+
+  const SONIDO = {
+    mcfly: { archivo: "sounds/mcfly.wav", volumen: 0.7, desde: 0, hasta: 0 },
+    souvenir: { archivo: "sounds/souvenir.wav", volumen: 0.7, desde: 0, hasta: 0 },
+    fiumfium: { archivo: "sounds/fiumfium.wav", volumen: 0.2, desde: 0, hasta: 0 },
+    casa: { adelantoPx: 0, musicaBaja: 0.5, musicaSeDetieneA: 1, desvanece: 0.9 },
+  };
+
+  const GIRO = { frente: 2, reverso: 3 };
 
   const W = 320,
     H = 180,
@@ -623,24 +632,58 @@
     }
   }
 
-  const MUS = { mcfly: new Audio("sounds/mcfly.wav"), souvenir: new Audio("sounds/souvenir.wav") };
-  Object.values(MUS).forEach((a) => { a.loop = true; a.preload = "auto"; a.volume = 0.7; });
+  const MUS = {};
+  ["mcfly", "souvenir"].forEach((k) => {
+    const c = SONIDO[k], a = new Audio(c.archivo);
+    a.preload = "auto"; a.volume = c.volumen; a.loop = !(c.desde > 0);
+    a.addEventListener("ended", () => { irA(a, c.desde); sonar(a); });
+    MUS[k] = a;
+  });
   let pistaActual = "";
+  let sinMusica = false;
+  function irA(a, t) { try { a.currentTime = t; } catch (e) {} }
   function sonar(a) { const r = a.play(); if (r && r.catch) r.catch(() => {}); }
   function pista(nombre) {
     if (nombre !== pistaActual) {
-      Object.entries(MUS).forEach(([k, a]) => { if (k !== nombre) { a.pause(); a.currentTime = 0; } });
+      Object.entries(MUS).forEach(([k, a]) => { if (k !== nombre) { a.pause(); irA(a, SONIDO[k].desde); } });
       pistaActual = nombre;
     }
-    if (nombre && !document.hidden) sonar(MUS[nombre]);
+    if (nombre) {
+      if (sinMusica) irA(MUS[nombre], SONIDO[nombre].desde);
+      sinMusica = false;
+      MUS[nombre].volume = SONIDO[nombre].volumen;
+      if (!document.hidden) sonar(MUS[nombre]);
+    }
   }
-  const FIU = new Audio("sounds/fiumfium.wav");
-  FIU.preload = "auto"; FIU.volume = 0.9;
-  function callarFiu() { FIU.pause(); try { FIU.currentTime = 0; } catch (e) {} MUS.mcfly.volume = 0.7; }
+  const FIU = new Audio(SONIDO.fiumfium.archivo);
+  FIU.preload = "auto"; FIU.volume = SONIDO.fiumfium.volumen;
+  function fiuRestante() {
+    const f = SONIDO.fiumfium;
+    if (!(FIU.duration > 0) || !isFinite(FIU.duration)) return 5;
+    return (f.hasta > 0 ? Math.min(f.hasta, FIU.duration) : FIU.duration) - Math.max(f.desde, FIU.currentTime);
+  }
+  function sonarFiu() { irA(FIU, SONIDO.fiumfium.desde); sonar(FIU); }
+  function callarFiu() { FIU.pause(); irA(FIU, SONIDO.fiumfium.desde); MUS.mcfly.volume = SONIDO.mcfly.volumen; }
+  function mezclaCasa(dt) {
+    const g = G;
+    if (!g || g.fiuT == null) return;
+    g.fiuT += dt;
+    if (sinMusica) return;
+    const c = SONIDO.casa, m = MUS.mcfly;
+    if (g.fiuT < c.musicaSeDetieneA) { m.volume = Math.max(0, Math.min(1, c.musicaBaja)); return; }
+    const k = (g.fiuT - c.musicaSeDetieneA) / Math.max(0.05, c.desvanece);
+    if (k >= 1) { m.pause(); sinMusica = true; }
+    else m.volume = Math.max(0, Math.min(1, c.musicaBaja * (1 - k)));
+  }
+  setInterval(() => {
+    Object.entries(MUS).forEach(([k, a]) => { const c = SONIDO[k]; if (c.hasta > 0 && !a.paused && a.currentTime >= c.hasta) irA(a, c.desde); });
+    const f = SONIDO.fiumfium;
+    if (f.hasta > 0 && !FIU.paused && FIU.currentTime >= f.hasta) FIU.pause();
+  }, 40);
   ["pointerdown", "keydown", "touchstart"].forEach((ev) =>
-    window.addEventListener(ev, () => { if (pistaActual && MUS[pistaActual].paused) pista(pistaActual); }, { passive: true })
+    window.addEventListener(ev, () => { if (pistaActual && !sinMusica && MUS[pistaActual].paused) pista(pistaActual); }, { passive: true })
   );
-  document.addEventListener("visibilitychange", () => { if (document.hidden) Object.values(MUS).forEach((a) => a.pause()); else if (pistaActual) pista(pistaActual); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) Object.values(MUS).forEach((a) => a.pause()); else if (pistaActual && !sinMusica) pista(pistaActual); });
   pista("mcfly");
 
   let G = null;
@@ -733,15 +776,15 @@
     g.inv = Math.max(0, g.inv - dt);
     g.lento = Math.max(0, g.lento - dt);
     g.shake = Math.max(0, g.shake - dt);
+    mezclaCasa(dt);
 
     if (estado === "arriving") {
       g.px = Math.min(g.puertaX - 4, g.px + g.vCasa * dt);
       g.pose = "run";
       if (g.aviso) { g.aviso.t -= dt; if (g.aviso.t <= 0) g.aviso = null; }
       if (g.px >= g.puertaX - 4) {
-        if (g.fin === 0) callarFiu();
         g.fin += dt;
-        if (g.fin > 1.1 && estado === "arriving") ganar();
+        if (g.fin > 0.3 && estado === "arriving") ganar();
       }
       return;
     }
@@ -804,18 +847,21 @@
     if (g.aviso) { g.aviso.t -= dt; if (g.aviso.t <= 0) g.aviso = null; }
     if (g.avisoR) { g.avisoR.t -= dt; if (g.avisoR.t <= 0) g.avisoR = null; }
 
+    if (g.fiuT == null && CFG.meta * PXM + (PX + 150) - g.dist * PXM - 52 < W + SONIDO.casa.adelantoPx) {
+      g.fiuT = 0;
+      sonarFiu();
+    }
+
     if (g.dist >= CFG.meta) {
       g.dist = CFG.meta;
       estado = "arriving";
       g.puertaX = PX + 150;
       g.px = PX;
-      const dur = FIU.duration > 0 && isFinite(FIU.duration) ? Math.min(9, Math.max(4.5, FIU.duration)) : 5;
+      if (g.fiuT == null) { g.fiuT = 0; sonarFiu(); }
+      const dur = Math.min(9, Math.max(3, fiuRestante()));
       g.vCasa = 150 / dur;
       g.aviso = { txt: "LLEGASTE A CASA!", t: dur, c: "#ffd6ec" };
       g.avisoR = null;
-      try { FIU.currentTime = 0; } catch (e) {}
-      MUS.mcfly.volume = 0.3;
-      sonar(FIU);
     }
   }
 
@@ -915,8 +961,8 @@
     estado = "title";
     mostrar(
       "<h1>CUMPLE DE CA7RIEL</h1>" +
-        "<p>Ca7riel corre a casa y los fans lo persiguen. Salta lo que está en el suelo y agáchate bajo lo que cuelga. " +
-        "Si chocas, los fans se acercan. ¡Llega a casa antes de que te alcancen!</p>" +
+        "<p>Ayuda a Ca7riel a escapar de los fans. </br> Salta lo que está en el suelo </br> y agáchate bajo lo que cuelga.</br> " +
+        "Si chocas, los fans se acercan. </br>¡Llega a casa antes de que te alcancen!</p>" +
         '<p class="mute">↑ o espacio: saltar · ↓: agacharse<br>En el celular: botones SALTAR y AGACHAR</p>' +
         '<div class="btns"><button id="b-play" type="button">JUGAR</button></div>'
     );
@@ -994,7 +1040,7 @@
       '<div class="stack"><button class="fs-btn" id="c-album" type="button">Ver mi álbum</button>' +
       '<button class="fs-btn ghost" id="c-replay" type="button">Jugar de nuevo</button></div>' +
       '<div class="msg" id="c-msg"></div></div></div>';
-    vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), previa, { scale: 3 });
+    vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), previa, { scale: 3, giro: GIRO });
     CartaEspecial.conectar(previa, { save: m.querySelector("#c-save"), share: m.querySelector("#c-share"), msg: m.querySelector("#c-msg"), root: m, side: () => vistaCarta.side });
     m.querySelector("#c-album").onclick = () => { location.href = "../album.html" + (u ? "" : "?invitado=1"); };
     m.querySelector("#c-replay").onclick = () => cerrarCarta(true);
@@ -1041,7 +1087,7 @@
       '<div class="stack"><button class="fs-btn" id="c-album" type="button">Ver mi álbum</button>' +
       '<button class="fs-btn ghost" id="c-replay" type="button">Jugar de nuevo</button></div>' +
       '<div class="msg" id="c-msg"></div></div></div>';
-    vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), card, { scale: 3 });
+    vistaCarta = CartaEspecial.mount(m.querySelector(".slot"), card, { scale: 3, giro: GIRO });
     CartaEspecial.conectar(card, { save: m.querySelector("#c-save"), share: m.querySelector("#c-share"), msg: m.querySelector("#c-msg"), root: m, side: () => vistaCarta.side });
     m.querySelector("#c-album").onclick = () => { location.href = "../album.html?nueva=" + card.serial + (u ? "" : "&invitado=1"); };
     m.querySelector("#c-replay").onclick = () => cerrarCarta(true);
@@ -1137,5 +1183,5 @@
   pantallaInicio();
   requestAnimationFrame(loop);
 
-  window.__cumple = { CFG, get G() { return G; }, get estado() { return estado; }, saltar, agachar, jugar, TIPOS, boxOf, musica: () => ({ pista: pistaActual, mcfly: !MUS.mcfly.paused, souvenir: !MUS.souvenir.paused }) };
+  window.__cumple = { CFG, get G() { return G; }, get estado() { return estado; }, saltar, agachar, jugar, TIPOS, boxOf, musica: () => ({ pista: pistaActual, mcfly: !MUS.mcfly.paused, souvenir: !MUS.souvenir.paused, fiu: !FIU.paused, vol: MUS.mcfly.volume }) };
 })();

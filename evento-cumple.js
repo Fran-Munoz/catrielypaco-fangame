@@ -5,6 +5,7 @@
     abreAt: "2026-12-05T00:00:00-03:00",
     url: "cumple/index.html",
     nombre: "CUMPLE DE CA7RIEL",
+    textoAbierto: "EVENTO: FELIZ CUMPLEAÑOS CA7RIEL",
   };
 
   const q = new URLSearchParams(location.search);
@@ -85,7 +86,9 @@
     if (!run) return;
 
     const f = falta().replace(/ \d+S$/, "");
-    const txt = "★ EVENTO ESPECIAL · " + EVENTO.nombre + " · EMPIEZA EL SÁBADO A LAS 00:00 · FALTAN " + f + " ★";
+    const txt = estadoEvento() === "cerrado"
+      ? "★ EVENTO ESPECIAL · " + EVENTO.nombre + " · EMPIEZA EL SÁBADO A LAS 00:00 · FALTAN " + f + " ★"
+      : "★ " + EVENTO.textoAbierto + " ★";
     if (run.dataset.v !== txt) {
       run.dataset.v = txt;
       run.children[0].textContent = txt;
@@ -98,7 +101,7 @@
   const enLaEntrada = () => typeof state !== "undefined" && state.scene === "exterior" && state.phase === "choose";
   function revisar() {
     const ver = enLaEntrada(), e = estadoEvento();
-    cont.classList.toggle("hidden", !ver || e === "abierto");
+    cont.classList.toggle("hidden", !ver);
     btnEl.classList.toggle("hidden", !ver || e === "cerrado");
     if (ver) pintar();
   }

@@ -284,6 +284,12 @@
     canvas.addEventListener("pointermove", function (e) { var r = canvas.getBoundingClientRect(); tilt = (e.clientX - r.left) / r.width - 0.5; });
     canvas.addEventListener("pointerleave", function () { tilt = 0; });
     canvas.addEventListener("click", function () { if (!flipping) flipping = 1; });
+    var timers = [];
+    if (o.giro) {
+      var tf = o.giro.frente == null ? 1.5 : o.giro.frente, tr = o.giro.reverso == null ? 2.5 : o.giro.reverso;
+      timers.push(setTimeout(function () { if (!flipping && side === "front") flipping = 1; }, tf * 1000));
+      timers.push(setTimeout(function () { if (!flipping && side === "back") flipping = 1; }, (tf + 0.5 + tr) * 1000));
+    }
     (function loop() {
       if (dead) return;
       var t = (performance.now() - t0) / 1000;
@@ -299,7 +305,7 @@
       ctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, Math.round((CW * sc - w) / 2), 0, w, CH * sc);
       requestAnimationFrame(loop);
     })();
-    return { canvas: canvas, destroy: function () { dead = true; canvas.remove(); }, get side() { return side; } };
+    return { canvas: canvas, destroy: function () { dead = true; timers.forEach(clearTimeout); canvas.remove(); }, get side() { return side; } };
   }
   function blob(card, o) {
     return new Promise(function (res) {
