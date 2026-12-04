@@ -92,7 +92,6 @@
         <button id="salir" type="button" hidden>Salir</button>
       </div>
 
-      <!-- Álbum -->
       <section id="album">
         <div class="head">
           <div class="user" id="quien"></div>
@@ -108,7 +107,6 @@
         <div class="tabs" id="tabs" role="tablist"></div>
         <div class="grid" id="grid"></div>
 
-        <!-- Crédito -->
         <p id="credito-album">
           creado por
           <a href="https://instagram.com/panchagatofloreado" target="_blank" rel="noopener">@panchagatofloreado</a>
@@ -133,28 +131,23 @@
     <script src="firebase-config.js"></script>
     <script src="cuenta.js"></script>
     <script src="inicio.js"></script>
-    <script>
-      (function () {
+    <script>      (function () {
         "use strict";
         var $ = function (id) { return document.getElementById(id); };
         var LABEL = { normal: "Normal", shiny: "Shiny", holo: "Holo", animated: "Animada" };
-        var escenas = FSCards.SCENES; // 12 escenas = 12 cartas por página
+        var escenas = FSCards.SCENES;
         var TOTAL = escenas.length;
         var usuario = "", album = "centro", pagina = "normal", nueva = new URLSearchParams(location.search).get("nueva");
 
-        // Hoja "Eventos": cartas especiales de eventos (una sola versión cada una).
-        // Para cambiar el aviso del próximo evento, edita esta línea:
         var PROXIMO_EVENTO = "el sábado 5 de diciembre";
         var EV_TOTAL = 12;
         var FECHA_TOH = "19 dic";
-        // Cartas únicas (una por evento). Agrega una línea cuando haya un evento nuevo.
-        // clave = la que se pasa a FSAlbum.addEvento(carta, usuario, clave)
+
         var UNICAS = [
           { clave: "sabado-5-dic", titulo: "Sáb 5 dic", sub: "Evento" }
         ];
-        // Los 12 espacios de Top of the Hills aparecen desde que empieza el evento y quedan visibles para siempre.
-        // Hora de Chile (en diciembre es UTC-3, por eso el "-03:00"). Para probarlo antes: album.html?evento=1
-        var EVENTO_DESDE = "2026-12-19T00:00:00-03:00"; // se activa el 19 dic a las 00:00 (Chile)
+
+        var EVENTO_DESDE = "2026-12-19T00:00:00-03:00";
         var MOSTRAR_EVENTO = (function () {
           if (/[?&]evento=1/.test(location.search)) return true;
           return Date.now() >= Date.parse(EVENTO_DESDE);
@@ -171,7 +164,6 @@
           document.head.appendChild(sc);
         }
 
-        // Sesión: se elige en el juego. Aquí solo se muestra (y se puede iniciar o cerrar).
         function abrir() {
           usuario = FSCuenta.usuario();
           $("quien").textContent = usuario ? "@" + usuario : "Invitado";
@@ -185,7 +177,7 @@
         $("b-reg").addEventListener("click", function () { FSInicio.abrir(abrir); });
         $("salir").addEventListener("click", function () { FSCuenta.salir().then(function () { nueva = null; abrir(); }); });
         FSCuenta.listo.then(abrir);
-        // Si la nube trae cartas nuevas, se refresca
+
         FSAlbum.onChange(function (u) { if (u === usuario && !$("album").hidden) dibujar(); });
 
         function dibujar() {
@@ -193,7 +185,7 @@
           var centro = todas.filter(function (c) { return !c.evento && c.album !== "toh"; });
           var toh = todas.filter(function (c) { return !c.evento && c.album === "toh"; });
           var evs = todas.filter(function (c) { return c.evento; });
-          var tot = MOSTRAR_EVENTO ? TOTAL + EV_TOTAL : TOTAL; // 24 por página: 12 del centro + 12 de Top of the Hills
+          var tot = MOSTRAR_EVENTO ? TOTAL + EV_TOTAL : TOTAL;
 
           $("albums").innerHTML = "";
           $("n-total").textContent = MOSTRAR_EVENTO ? centro.length + toh.length : centro.length;
@@ -210,10 +202,10 @@
             $("tabs").appendChild(b);
           });
           var eb = document.createElement("button");
-          $("tabs").appendChild(eb); // "Cartas únicas" siempre visible
+          $("tabs").appendChild(eb);
           eb.type = "button"; eb.className = "tab evento" + (album === "evento" ? " on" : "");
-          eb.innerHTML = "★ Cartas únicas<b>" + evs.length + "/" + UNICAS.length + "</b>";
-          eb.onclick = function () { album = album === "evento" ? "centro" : "evento"; dibujar(); }; // abre y cierra
+          eb.innerHTML = "★ Cartas únicas<b>" + UNICAS.filter(function (u) { return evs.some(function (x) { return x.eventoId === u.clave; }); }).length + "/" + UNICAS.length + "</b>";
+          eb.onclick = function () { album = album === "evento" ? "centro" : "evento"; dibujar(); };
 
           if (album === "evento") return dibujarUnicas(evs);
           dibujarGrilla(centro.filter(function (c) { return c.rarity === pagina; }), "centro");
@@ -226,22 +218,22 @@
           nota.innerHTML = "<b>Cartas únicas</b>: una sola versión, solo se ganan en eventos. " +
             "Puedes ganar la del <b>evento del sábado 5 de diciembre</b>.";
           $("grid").appendChild(nota);
-          if (evs.some(function (x) { return !x.pendiente; }) && !evCargado) cargarEventos(function () { dibujar(); });
+          if (evs.some(function (x) { return !x.pendiente && !esCumple(x); }) && !evCargado) cargarEventos(function () { dibujar(); });
           UNICAS.forEach(function (u, i) {
             var c = evs.filter(function (x) { return x.eventoId === u.clave; })[0];
             var d = document.createElement("div");
             d.className = "slot" + (c && c.serial === nueva ? " nueva" : "");
-            if (c && c.muestra) {
-              // carta de prueba mientras la carta especial no está diseñada
+            if (c && (c.muestra || esCumple(c)) && window.CartaEspecial) {
+
               var cv0 = document.createElement("canvas");
-              (c.rojo && window.CartaEspecial ? CartaEspecial : FSCards).render(cv0, c, { scale: 2, t: 2.5 });
+              (esCumple(c) && window.CartaEspecial ? CartaEspecial : FSCards).render(cv0, c, { scale: 2, t: 2.5 });
               d.appendChild(cv0);
               var b0 = document.createElement("button");
               b0.type = "button"; b0.className = "open"; b0.setAttribute("aria-label", u.titulo);
               b0.onclick = function () { abrirVisor(c, i + 1, { title: u.titulo }); };
               d.appendChild(b0);
             } else if (c && c.pendiente) {
-              // ganada, pero la carta todavía no está diseñada: se revela cuando esté lista
+
               d.innerHTML = '<div class="empty unica ganada"><small>' + u.sub + "</small><b>" + u.titulo + "</b><i>★</i><small>¡Ganada!</small></div>";
             } else if (c && evCargado) {
               var cv = document.createElement("canvas");
@@ -258,7 +250,6 @@
           });
         }
 
-        // Dibuja las 12 casillas de una página. modo: centro | toh (por rareza) | evento (cartas únicas)
         function dibujarGrilla(lista, modo) {
           var esEv = modo !== "centro";
           var nota = document.createElement("div");
@@ -293,21 +284,23 @@
         }
 
         var vista = null, actual = null;
-        function motor(c) { return c && !c.muestra && (c.evento || c.album === "toh") ? CardsEvento : FSCards; } // muestra = carta de prueba del evento (hecha con el motor del centro)
+
+        function esCumple(c) { return !!c && (c.rojo || c.eventoId === "sabado-5-dic"); }
+        function motor(c) { return c && !c.muestra && (c.evento || c.album === "toh") ? CardsEvento : FSCards; }
         function abrirVisor(c, n, sc) {
           actual = c;
           $("v-t").textContent = String(n).padStart(2, "0") + " · " + sc.title + (c.evento ? " · Única" : " · " + LABEL[c.rarity]);
           $("v-stage").innerHTML = "";
           if (vista) vista.destroy();
-          vista = (c.rojo && window.CartaEspecial ? CartaEspecial : motor(c)).mount($("v-stage"), c, { scale: 3 });
+          vista = (esCumple(c) && window.CartaEspecial ? CartaEspecial : motor(c)).mount($("v-stage"), c, { scale: 3 });
           $("visor").hidden = false; document.body.style.overflow = "hidden";
         }
         function cerrar() { $("visor").hidden = true; document.body.style.overflow = ""; if (vista) vista.destroy(); vista = null; $("v-stage").innerHTML = ""; }
         $("v-x").onclick = cerrar;
         $("visor").addEventListener("click", function (e) { if (e.target === this) cerrar(); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("visor").hidden) cerrar(); });
-        $("v-dl").onclick = function () { if (actual) (actual.rojo && window.CartaEspecial ? CartaEspecial : motor(actual)).download(actual, { side: vista && vista.side }); };
-        $("v-sh").onclick = function () { if (actual) (actual.rojo && window.CartaEspecial ? CartaEspecial : motor(actual)).share(actual, { side: vista && vista.side }); };
+        $("v-dl").onclick = function () { if (actual) (esCumple(actual) && window.CartaEspecial ? CartaEspecial : motor(actual)).download(actual, { side: vista && vista.side }); };
+        $("v-sh").onclick = function () { if (actual) (esCumple(actual) && window.CartaEspecial ? CartaEspecial : motor(actual)).share(actual, { side: vista && vista.side }); };
 
       })();
     </script>

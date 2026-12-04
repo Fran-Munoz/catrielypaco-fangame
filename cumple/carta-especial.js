@@ -1,9 +1,11 @@
-/* Carta especial del evento "Cumple de Ca7riel" (formato Top of the Hills, en la paleta Kuromi).
-   Siempre la misma carta, holográfica + shiny + animada, con confeti cayendo sobre la ventana del arte.
-   La ventana del arte (120×120 px) está en blanco hasta que esté la ilustración oficial.
-   API (la misma de antes, para que el juego y el álbum no cambien): hacer / render / mount / download / share. */
 (function (global) {
   "use strict";
+  var SRC = document.currentScript ? document.currentScript.src : "";
+  var ART = new Image(), artListo = false, artFallo = false, esperando = [];
+  ART.onload = function () { artListo = true; var l = esperando; esperando = []; l.forEach(function (f) { f(); }); };
+  ART.onerror = function () { artFallo = true; var l = esperando; esperando = []; l.forEach(function (f) { f(); }); };
+  ART.src = SRC ? new URL("img/ilustracion-cumple.jpg", SRC).href : "img/ilustracion-cumple.jpg";
+  function alCargar(f) { if (artListo || artFallo) f(); else esperando.push(f); }
   var CW = 136, CH = 240, AX = 8, AY = 28, AW = 120, AH = 120;
   var V = {
     bg: "#3b3149", bg2: "#463b58", bg3: "#574b6c",
@@ -47,7 +49,7 @@
     return w;
   }
   function g_r(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
-  // ----- sprites (los mismos del juego) -----
+
   function sprite(rows, pal, outline) {
     var w = rows[0].length, h = rows.length, out = [];
     function at(x, y) { return x < 0 || y < 0 || x >= w || y >= h || rows[y][x] === "." ? null : rows[y][x]; }
@@ -63,7 +65,7 @@
   var TIGRE = ["TT......TT", "TPT....TPT", "TPPTtTtPPT", "TtTTTTTTtT", "TYETTTTETY", "WTTTNNTTTW", ".TtCSCSCT.", "..TTtTTT..", "..TtTTtT..", ".TTTtTTtT.", ".TtTTTTTT.", ".TTtTTtTT.", ".TTTTTTTT.", ".TJT..TJT.", "..TT..TT.."];
   var SP_NEGRO = sprite(GATO, { K: "#3e3c48", J: "#6a667a", P: "#c98a8a", N: "#e0a0a0", W: "#c9ccd6", Y: "#f0c84a", E: "#15131a" }, "#15131a");
   var SP_TIGRE = sprite(TIGRE, { T: "#9a7a58", t: "#4a3a2c", J: "#b89a78", P: "#c98a8a", N: "#e0a0a0", W: "#e6e2d8", Y: "#f0c84a", E: "#15131a", C: "#17171d", S: "#d3d6de" }, "#2a2018");
-  // la guitarra blanca de dos cabezas y Beto (el señor alto y flaco con los brazos arriba), del juego
+
   var GUITARRA = ["...WWWW.......", "..pWWWWp......", "..pWWWWp......", "...WWWW.......", "....DD.WWWW...", "....DDpWWWWp..", "....DDpWWWWp..", "....DD.WWWW...", "....DD..DD....", "....ff..DD....", "....DD..DD....", "....DD..ff....", "....ff..DD....", "....DD..DD....", "....DD..ff....", "....ff..DD....", "....DD..DD....", "WW..DD..DD..WW", "WWWWWWWWWWWWWW", "WWWWWWWWWWWWWw", "WWWKKKKKKKKWWw", "WWWWWWWWWWWWWw", "WWWKKKKKKKKWWw", "WWWWWWWWWWWWGw", "WWWWDDDDDDWWGw", ".WWWWWWWWWWWw.", "..WWWWWWWWWw..", "...WWWWWWWw..."];
   var BETO = [".SS........SS.", ".SS........SS.", "..B..NNNN..B..", "..B.NNNNNN.B..", "..B.gSSSSg.B..", "..B.gKKKKg.B..", "..B.gSSSSg.B..", "..B..SrSSCoB..", "..BB..SS..BB..", "...BBBSSBBB...", "....BBSSBB....", "....BcSYBB....", "....BBSSBB....", "....BBSSBB....", "....BBBBBB....", ".....DDDD.....", ".....D..D.....", ".....D..D.....", ".....D..D.....", ".....D..D.....", ".....D..D.....", ".....D..D.....", "....OO..OO...."];
   var SP_GUITARRA = sprite(GUITARRA, { W: "#f6f3ec", w: "#d8d3c8", D: "#3a2e26", f: "#6b5a4a", p: "#c9ccd6", K: "#4a4a55", G: "#e0b13a" }, "#3a3146");
@@ -71,16 +73,16 @@
   var CA_HEAD = ["..HHhHHH..", ".HHhHHHHH.", ".KLLKKLLK.", ".HHSSSSHH.", ".SGEGGEGS.", "..SSSSSS..", ".SBBBBBBS.", ".SBbBBBBS."];
   var SP_CA = sprite(CA_HEAD, { H: "#2b201d", h: "#4a3a34", K: "#17171d", L: "#4a4756", S: "#f0c4a0", G: "#ffffff", E: "#2d2430", B: "#2b2833", b: "#524d60" }, "#3a3146");
 
-  var g; // contexto activo
+  var g;
   function bev(x, y, w, h, c, r) {
     g_r(g, x + r, y, w - 2 * r, h, c); g_r(g, x, y + r, w, h - 2 * r, c);
     g_r(g, x + 1, y + 1, w - 2, h - 2, c);
   }
   var PASTEL = ["#ffc4e1", "#ffd9a8", "#fff4b0", "#c4f5d6", "#b8e6ff", "#d2c9ff"];
-  var TT = 0, TILT = 0; // tiempo y inclinación actuales (para el holo y el confeti)
+  var TT = 0, TILT = 0;
   function frame() {
     bev(0, 0, CW, CH, V.ink, 4);
-    bev(1, 1, CW - 2, CH - 2, PASTEL[Math.floor(TT * 3) % 6], 4); // borde holográfico que cambia de color
+    bev(1, 1, CW - 2, CH - 2, PASTEL[Math.floor(TT * 3) % 6], 4);
     bev(3, 3, CW - 6, CH - 6, V.bg, 3);
   }
   function noise(x, y, s) { var h = Math.imul(x * 73856093 ^ y * 19349663 ^ s * 83492791, 2654435761) >>> 0; return (h % 1000) / 1000; }
@@ -103,7 +105,6 @@
   function clean(s, n) { return String(s || "").replace(/[^\w ñÑáéíóúÁÉÍÓÚüÜ.\-]/g, "").slice(0, n); }
   function fecha(iso) { var d = new Date(iso || Date.now()); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + d.getUTCFullYear(); }
 
-  // confeti que cae sobre la ilustración (solo dentro de la ventana del arte)
   var CONF = (function () {
     var a = 12345; function r() { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }
     var cols = ["#f59ccb", "#d9529c", "#d9cdf2", "#ffffff", "#9a7be0", "#f0c84a", "#b8e6ff"], out = [];
@@ -126,26 +127,26 @@
     T(g, "N°05", CW - 9, 8, V.pink, { align: "right", spacing: 2 });
     g_r(g, 9, 15, CW / 2 - 15, 1, V.purDk); g_r(g, CW / 2 + 6, 15, CW / 2 - 15, 1, V.purDk); diamond(CW / 2, 15, V.pur);
     T(g, "CA7RIEL · 5 DIC 2026", 9, 18, V.dim);
-    // ventana del arte (en blanco por ahora)
+
     g_r(g, AX - 1, AY - 1, AW + 2, AH + 2, V.pur);
-    g_r(g, AX, AY, AW, AH, V.gray);
-    for (var yy = 0; yy < AH; yy += 8) for (var xx = 0; xx < AW; xx += 8) if (((xx + yy) / 8) % 2 === 0) g_r(g, AX + xx, AY + yy, 8, 8, "#e4e0ec");
+    g.clearRect(AX, AY, AW, AH);
     confeti(TT);
     for (var k = 0; k < 6; k++) { bulb(5, AY + k * 19 + 2, (k + chase) % 2 === 0); bulb(CW - 6, AY + k * 19 + 2, (k + chase + 1) % 2 === 0); }
-    g.save(); g.globalAlpha = 0.72; g_r(g, AX, AY + AH - 12, AW, 12, V.ink); g.restore();
-    T(g, "ILUSTRADO POR @MARLENEOCTOPUS", CW / 2, AY + AH - 8, V.hi, { align: "center" }); // 115 px de 120: cabe justo dentro de la ventana
-    // sello de rareza
+    var ILU = "ILUSTRADO POR @MARLENEOCTOPUS", iw = tw(ILU, 1, 1);
+    g.save(); g.globalAlpha = 0.72; g_r(g, AX, AY + AH - 8, AW, 8, V.ink); g.restore();
+    T(g, ILU, CW / 2, AY + AH - 7, V.hi, { align: "center" });
+
     var lab = "ÚNICA", lw = tw(lab, 1, 1) + 6;
     g.save(); g.globalAlpha = 0.78; g_r(g, AX + 3, AY + 3, lw, 9, V.ink); g.restore();
     T(g, lab, AX + 6, AY + 5, V.pinkHi);
-    // ficha
+
     var y0 = 152;
     diamond(11, y0 + 2, V.pink); T(g, "FELIZ CUMPLE CA7RIEL", 17, y0, V.hi);
     g_r(g, 9, y0 + 8, CW - 18, 1, V.purDp);
     T(g, "INVITADA A LA FIESTA", 9, y0 + 11, V.dim);
     T(g, clean(card.name || card.username, 18), 9, y0 + 20, V.gray);
     g_r(g, 9, y0 + 29, CW - 18, 1, V.purDp);
-    // los tres gatitos, la guitarra de dos cabezas y Beto (en vez de las barras de puntaje)
+
     var fig = [SP_GUITARRA, SP_NEGRO, SP_TIGRE, SP_NEGRO, SP_BETO];
     fig.forEach(function (sp, i) {
       var tx = 10 + i * 24, ty = y0 + 32;
@@ -154,7 +155,7 @@
     });
     perforation(y0 + 65);
     dots(1, 4, 9, y0 + 69, V.pink, V.purDp);
-    T(g, card.serial || "CUMPLE-5DIC", CW - 9, y0 + 68, V.dim, { align: "right" });
+    T(g, "CUMPLE-5DIC", CW - 9, y0 + 68, V.dim, { align: "right" });
     var u = "@" + clean(card.username || "invitado", 30); T(g, u, 9, y0 + 77, V.lav, { spacing: u.length > 29 ? 0 : 1 });
   }
   function stamp(cx, cy) {
@@ -166,7 +167,7 @@
       g_r(g, cx + dx, cy + dy, 1, 1, col);
     }
     [[-12, -12], [-5, -16], [11, -12], [14, -5]].forEach(function (p) { g_r(g, cx + p[0], cy + p[1], 1, 1, V.lav); });
-    put(g, SP_CA, cx - 18, cy - 23, 3); // cabeza de Ca7riel del juego
+    put(g, SP_CA, cx - 18, cy - 23, 3);
     g_r(g, cx - 23, cy + 2, 46, 11, V.pur); g_r(g, cx - 23, cy + 2, 46, 1, V.pinkHi); g_r(g, cx - 23, cy + 12, 46, 1, V.purDp);
     g_r(g, cx - 23, cy + 2, 1, 11, V.purDp); g_r(g, cx + 22, cy + 2, 1, 11, V.purDp);
     T(g, "CUMPLE", cx, cy + 5, V.wine, { align: "center", spacing: 1 });
@@ -177,7 +178,7 @@
     frame(); grain(4, 4, CW - 8, CH - 8, 13);
     for (var x = 9; x < CW - 11; x += 6) { bulb(x, 5, ((x / 6 | 0) + chase) % 2 === 0); bulb(x, CH - 8, ((x / 6 | 0) + chase + 1) % 2 === 0); }
     for (var y = 11; y < CH - 15; y += 6) { bulb(5, y, ((y / 6 | 0) + chase + 1) % 2 === 0); bulb(CW - 6, y, ((y / 6 | 0) + chase) % 2 === 0); }
-    put(g, SP_CA, ML, 8, 1); // mini cabeza como logo
+    put(g, SP_CA, ML, 8, 1);
     T(g, "CA7RIEL", 24, 14, V.lav, { spacing: 1 });
     T(g, "FECHA", MR, 10, V.dim, { align: "right" }); T(g, fecha(card.date || "2026-12-05").replace(/\/\d\d(\d\d)$/, "/$1"), MR, 17, V.gray, { align: "right" });
     [["FELIZ CUMPLE", 31], ["CA7RIEL!", 43]].forEach(function (l) { T(g, l[0], ML + 1, l[1] + 1, V.pinkDp, { scale: 2, spacing: 1 }); T(g, l[0], ML, l[1], V.hi, { scale: 2, spacing: 1 }); });
@@ -198,32 +199,34 @@
     g_r(g, ML + SW, y, W - SW, 9, V.purDp); box(ML + SW, y, W - SW, 9); T(g, "REGLAS", ML + SW + 3, y + 2, V.lav);
     var by = y + 9, bh = 66 - extra; box(ML, by, SW, bh); box(ML + SW, by, W - SW, bh);
     stamp(ML + SW / 2, by + Math.round(bh / 2) - 2);
-    // reglas (la caja mide 60 px de ancho: las largas se cortan en dos líneas)
+
     [["1. SE UNA", "   RATA PUTA"], ["2. PORTENSEN", "   BIEN"], ["3. COLECCIONA"]].forEach(function (rule, k) {
       rule.forEach(function (ln, j) { T(g, ln, ML + SW + 4, by + 5 + (k === 0 ? 0 : k === 1 ? 18 : 36) + j * 7, V.gray); });
     });
     var fy = by + bh + 6;
     T(g, "COLECCIÓN", ML, fy, V.dim); T(g, "1 DE 1", ML, fy + 7, V.lav, { scale: 2 });
-    barcode(70, fy, MR - 70, 12, (card.serial || "") + (card.username || ""), V.gray);
-    T(g, card.serial || "CUMPLE-5DIC", MR, fy + 15, V.dim, { align: "right" });
+    barcode(70, fy, MR - 70, 12, "CUMPLE-5DIC" + (card.username || ""), V.gray);
+    T(g, "CUMPLE-5DIC", MR, fy + 15, V.dim, { align: "right" });
     dots(1, 4, ML, fy + 19, V.pink, V.purDp);
     perforation(210, true);
     T(g, "POR @PANCHAGATOFLOREADO", CW / 2, fy + 27, V.dim, { align: "center" });
   }
   function hexrgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
   var FX = null;
-  function foil(t, tilt) { // holográfico: bandas arcoíris que se mueven (igual que en las cartas holo del centro)
+  function foil(t, tilt, sinVentana) {
     if (!FX) { var c = document.createElement("canvas"); c.width = CW; c.height = CH; FX = { cv: c, ctx: c.getContext("2d"), data: c.getContext("2d").createImageData(CW, CH) }; }
     var d = FX.data.data, phase = t * 0.8 + tilt * 3;
     for (var y = 0; y < CH; y++) for (var x = 0; x < CW; x++) {
       var i = (y * CW + x) * 4, k = (x * 0.8 + y * 1.3) / 22 + phase, rgb = hexrgb(PASTEL[((Math.floor(k) % 6) + 6) % 6]);
-      d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255; // sin trama de puntos: el color es parejo y no ensucia los textos
+      d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255;
     }
     FX.ctx.putImageData(FX.data, 0, 0);
-    g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.34; g.drawImage(FX.cv, 0, 0); g.restore();
+    g.save();
+    if (sinVentana) { g.beginPath(); g.rect(0, 0, CW, CH); g.rect(AX, AY, AW, AH); g.clip("evenodd"); }
+    g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.34; g.drawImage(FX.cv, 0, 0); g.restore();
   }
   function star(cx, cy, c, big) { [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].concat(big ? [[-2, 0], [2, 0], [0, -2], [0, 2]] : []).forEach(function (p) { g_r(g, cx + p[0], cy + p[1], 1, 1, c); }); }
-  function gleam(t, tilt, serial) { // shiny: destello diagonal que recorre la carta + estrellitas
+  function gleam(t, tilt, serial) {
     var pos = ((((t * 0.3 + tilt) % 1.7) + 1.7) % 1.7) - 0.35, c = pos * (CW + CH);
     g.save();
     for (var y = 0; y < CH; y++) { var x0 = Math.round(c - y); for (var k = -5; k <= 5; k++) { var x = x0 + k; if (x < 0 || x >= CW) continue; var a = Math.abs(k) <= 1 ? 0.3 : Math.abs(k) <= 2 ? 0.15 : 0; if (a) { g.globalAlpha = a; g.fillStyle = "#fff0fa"; g.fillRect(x, y, 1, 1); } } }
@@ -240,20 +243,35 @@
     g = tmp.getContext("2d"); g.imageSmoothingEnabled = false;
     TT = o.t || 0; TILT = o.tilt || 0;
     if (o.side === "back") back(card, TT); else front(card, TT);
-    foil(TT, TILT); gleam(TT, TILT, card.serial || "CUMPLE"); scan(TT); // carta holográfica + shiny + animada
-    c.clearRect(0, 0, cv.width, cv.height); c.drawImage(tmp, 0, 0, CW * k, CH * k);
+    foil(TT, TILT, o.side !== "back"); gleam(TT, TILT, card.serial || "CUMPLE"); scan(TT);
+    c.clearRect(0, 0, cv.width, cv.height);
+    var frente = o.side !== "back";
+    if (frente) {
+      if (artListo) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(ART, AX * k, AY * k, AW * k, AH * k); c.imageSmoothingEnabled = false; }
+      else { c.fillStyle = "#eceaf0"; c.fillRect(AX * k, AY * k, AW * k, AH * k); }
+    }
+    c.drawImage(tmp, 0, 0, CW * k, CH * k);
+    if (frente && artListo) {
+      c.save(); c.beginPath(); c.rect(AX * k, AY * k, AW * k, AH * k); c.clip();
+      c.globalCompositeOperation = "overlay"; c.globalAlpha = 0.2; c.drawImage(FX.cv, 0, 0, CW * k, CH * k); c.restore();
+    }
   }
-  global.__CartaCumple = { render: render, CW: CW, CH: CH };
+  global.__CartaCumple = { render: render, CW: CW, CH: CH, artLista: function () { return artListo; }, alCargar: alCargar };
 })(window);
 
 (function () {
   "use strict";
-  var C = window.__CartaCumple, CW = C.CW, CH = C.CH, T_ESTATICO = 1.5; // instante usado para la imagen descargada
+  var C = window.__CartaCumple, CW = C.CW, CH = C.CH, T_ESTATICO = 1.5;
   delete window.__CartaCumple;
   function hacer(username, name) {
-    return { username: username || "invitado", name: name || username || "invitado", serial: "CUMPLE-5DIC", date: "2026-12-05", rarity: "animated", rojo: true };
+    return { username: username || "invitado", name: name || username || "invitado", sceneId: "cumple", serial: "CUMPLE-5DIC", date: "2026-12-05", rarity: "animated", rojo: true };
   }
-  function render(cv, card, o) { o = o || {}; C.render(cv, card, { scale: o.scale || 3, side: o.side || "front", t: o.t == null ? T_ESTATICO : o.t, tilt: o.tilt || 0 }); }
+  function render(cv, card, o) {
+    o = o || {};
+    var op = { scale: o.scale || 3, side: o.side || "front", t: o.t == null ? T_ESTATICO : o.t, tilt: o.tilt || 0 };
+    C.render(cv, card, op);
+    if (!C.artLista()) C.alCargar(function () { C.render(cv, card, op); });
+  }
   function mount(el, card, o) {
     o = o || {};
     var sc = o.scale || 3, canvas = document.createElement("canvas");
@@ -285,9 +303,11 @@
   }
   function blob(card, o) {
     return new Promise(function (res) {
-      var cv = document.createElement("canvas");
-      C.render(cv, card, { scale: 4, side: (o && o.side) || "front", t: T_ESTATICO, tilt: 0 });
-      cv.toBlob(function (b) { res(b); }, "image/png");
+      C.alCargar(function () {
+        var cv = document.createElement("canvas");
+        C.render(cv, card, { scale: 4, side: (o && o.side) || "front", t: T_ESTATICO, tilt: 0 });
+        cv.toBlob(function (b) { res(b); }, "image/png");
+      });
     });
   }
   function download(card, o) {
