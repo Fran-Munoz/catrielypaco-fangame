@@ -42,9 +42,9 @@
     #evento-cumple .sep { height: 4px; }
     #evento-cumple .led, #evento-cumple a.led { position: relative; display: block; overflow: hidden; white-space: nowrap; text-decoration: none;
       padding: 3px 0 4px; font-family: 'VT323', monospace; font-size: clamp(16px, 2vw, 24px); line-height: 1; letter-spacing: .05em;
-      color: #ffd25e; border: 2px solid #4a3420; border-radius: 4px; box-shadow: inset 0 0 6px #000;
+      color: #f6a6cf; border: 2px solid #7b5cb8; border-radius: 4px; box-shadow: inset 0 0 6px #000;
       /* los puntos de LED van DETRÁS de las letras (así el texto queda nítido) */
-      background-color: #130b06; background-image: radial-gradient(circle at center, #2e1c0c 0, #2e1c0c 1px, transparent 1.4px); background-size: 4px 4px; }
+      background-color: #1d1823; background-image: radial-gradient(circle at center, #34293f 0, #34293f 1px, transparent 1.4px); background-size: 4px 4px; }
     /* el texto va dos veces seguido: cuando el primero sale, el segundo ya está entrando (sin espacio vacío) */
     /* el texto corre siempre a la misma velocidad, sin pausas ni aceleraciones */
     #evento-cumple .led .ent { padding-left: 60px; }
@@ -55,24 +55,24 @@
     /* el botón va al costado (sobre el muro derecho: al alcance del pulgar en el celular), para no tapar a los personajes */
     #evento-cumple.btn { width: auto; left: auto; right: 5%; top: 40%; transform: none; }
     #evento-cumple a.evb { position: relative; display: flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer; overflow: hidden;
-      padding: 4px 12px 5px 8px; font-family: 'VT323', monospace; line-height: 1; color: #fff;
-      background: linear-gradient(#ff5fa8 0 50%, #e0267f 50% 100%); border: 3px solid #fff4c2; border-radius: 6px;
-      box-shadow: 0 0 0 3px #2a0f2f, 0 6px 0 3px #2a0f2f, 0 0 18px 4px rgba(255, 90, 160, .75);
+      padding: 4px 12px 5px 8px; font-family: 'VT323', monospace; line-height: 1; color: #2b2433;
+      background: linear-gradient(#f3f1f7 0 50%, #d9cdf2 50% 100%); border: 3px solid #2b2433; border-radius: 6px;
+      box-shadow: 0 0 0 3px #7b5cb8, 0 6px 0 3px #7b5cb8, 0 0 16px 3px rgba(217, 82, 156, .45);
       animation: evb-salto 1.1s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
-    #evento-cumple a.evb::after { content: ""; position: absolute; top: 0; bottom: 0; width: 22px; left: -40px; background: rgba(255, 255, 255, .45);
+    #evento-cumple a.evb::after { content: ""; position: absolute; top: 0; bottom: 0; width: 22px; left: -40px; background: rgba(255, 255, 255, .6);
       transform: skewX(-20deg); animation: evb-brillo 2.6s ease-in-out infinite; }
-    #evento-cumple .evb .ic { flex: none; width: 24px; height: 24px; display: grid; place-items: center; background: #ffd34d; color: #2a0f2f;
-      border: 2px solid #2a0f2f; border-radius: 4px; font-size: 16px; padding-left: 2px; }
-    #evento-cumple .evb .tx { display: flex; flex-direction: column; gap: 2px; text-align: left; text-shadow: 2px 2px 0 #2a0f2f; white-space: nowrap; }
-    #evento-cumple .evb .t1 { font-size: clamp(13px, 1.4vw, 16px); letter-spacing: .08em; color: #ffe27a; }
+    #evento-cumple .evb .ic { flex: none; width: 24px; height: 24px; display: grid; place-items: center; background: #d9529c; color: #fff;
+      border: 2px solid #2b2433; border-radius: 4px; font-size: 16px; padding-left: 2px; }
+    #evento-cumple .evb .tx { display: flex; flex-direction: column; gap: 2px; text-align: left; white-space: nowrap; }
+    #evento-cumple .evb .t1 { font-size: clamp(13px, 1.4vw, 16px); letter-spacing: .08em; color: #7b5cb8; }
     #evento-cumple .evb .t2 { font-size: clamp(20px, 2.3vw, 28px); letter-spacing: .04em; }
     #evento-cumple a.evb:hover { filter: brightness(1.12); }
-    #evento-cumple a.evb:active { animation: none; transform: translateY(5px); box-shadow: 0 0 0 3px #2a0f2f, 0 1px 0 3px #2a0f2f, 0 0 12px 2px rgba(255, 90, 160, .75); }
+    #evento-cumple a.evb:active { animation: none; transform: translateY(5px); box-shadow: 0 0 0 3px #7b5cb8, 0 1px 0 3px #7b5cb8, 0 0 10px 2px rgba(217, 82, 156, .45); }
     @keyframes evb-salto { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
     @keyframes evb-brillo { 0%, 60% { left: -40px; } 100% { left: 120%; } }
     /* celular en vertical: el juego se gira, así que el botón se hace más chico */
     @media (orientation: portrait) and (max-width: 700px) {
-      #evento-cumple a.evb { gap: 6px; padding: 3px 8px 4px 6px; border-width: 2px; box-shadow: 0 0 0 2px #2a0f2f, 0 4px 0 2px #2a0f2f, 0 0 12px 2px rgba(255, 90, 160, .75); }
+      #evento-cumple a.evb { gap: 6px; padding: 3px 8px 4px 6px; border-width: 2px; box-shadow: 0 0 0 2px #7b5cb8, 0 4px 0 2px #7b5cb8, 0 0 10px 2px rgba(217, 82, 156, .45); }
       #evento-cumple .evb .ic { width: 17px; height: 17px; font-size: 11px; border-width: 1px; }
       #evento-cumple .evb .t1 { font-size: 10px; }
       #evento-cumple .evb .t2 { font-size: 15px; }
