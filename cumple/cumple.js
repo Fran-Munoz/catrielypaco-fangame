@@ -3,7 +3,7 @@
 (function () {
 
   const CFG = {
-    abreAt: "2026-12-04T20:19:00-03:00",
+    abreAt: "2026-12-05T00:00:00-03:00",
     meta: 900,
     velocidad: 14,
     velocidadMax: 36,
