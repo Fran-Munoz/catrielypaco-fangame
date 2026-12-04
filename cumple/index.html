@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cumple de Ca7riel · Free Spirits</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../cards.css" />
+    <style>
+
+      :root { --k-ink: #2b2433; --k-purple: #7b5cb8; --k-lav: #d9cdf2; --k-pink: #d9529c; --k-gray: #eceaf0;
+        --card-ink: #2b2433; --card-bg: #eceaf0; --card-mute: #8a8398; --card-red: #d9529c; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 12px;
+        background: #2f2a38; color: #fff; font-family: 'VT323', monospace;
+        -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      #wrap { position: relative; width: min(96vw, 150vh); aspect-ratio: 16 / 9; }
+      #game { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges;
+        border: 4px solid #1d1823; border-radius: 6px; box-shadow: 0 8px 0 #1d1823, 0 20px 40px rgba(0,0,0,.45); touch-action: none; }
+
+      @media (orientation: portrait) and (max-width: 900px) {
+        #wrap { position: fixed; top: 50%; left: 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); overflow: hidden; }
+        #game { width: 100%; height: 100%; }
+      }
+      .salir { position: absolute; top: 3%; right: 2%; z-index: 7; padding: 2px 10px; color: var(--k-ink); text-decoration: none;
+        font-size: clamp(14px, 1.8vw, 22px); background: var(--k-gray); color: var(--k-ink); border: 2px solid var(--k-ink); border-radius: 4px; box-shadow: 0 2px 0 var(--k-purple); }
+      .ctl { position: absolute; bottom: 4%; z-index: 6; width: clamp(96px, 20%, 170px); padding: clamp(10px, 2.2vw, 22px) 0;
+        font-family: 'Press Start 2P', monospace; font-size: clamp(8px, 1.3vw, 14px); color: var(--k-ink); text-align: center; cursor: pointer;
+        background: rgba(236,234,240,.88); border: 3px solid var(--k-ink); border-radius: 8px; touch-action: none; }
+      .ctl:active, .ctl.on { background: var(--k-pink); color: #fff; }
+      #b-jump:active, #b-jump.on { background: var(--k-purple); color: #fff; }
+      #b-duck { left: 2%; } #b-jump { right: 2%; }
+      #panel { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 10px;
+        background: rgba(40,34,30,.55); }
+      #panel.hidden { display: none; }
+      #cardmodal.hidden { display: none; }
+      #cardmodal { background: rgba(20, 20, 22, 0.82); }
+      #cardmodal .nota-chica { margin: -4px 0 10px; font-size: 11px; line-height: 1.3; color: var(--card-mute); }
+      #cardmodal .nota-chica:empty { display: none; }
+
+      #wrap { container-type: size; }
+
+      #wrap.ganado { width: min(96vw, 160vh); aspect-ratio: 5 / 3; }
+      #wrap.ganado #game { width: 100%; height: 100%; }
+      @media (orientation: portrait) and (max-width: 900px) {
+        #wrap.ganado { width: min(100dvh, 166.7dvw); height: min(100dvw, 60dvh); aspect-ratio: auto; }
+      }
+
+      #panel.abajo { inset: 61.9% 0 0 0; height: auto; padding: 0; align-items: flex-start; justify-content: center;  background: transparent; pointer-events: none; }
+      #panel.abajo .box { pointer-events: auto; width: min(74%, 660px); max-height: 100%; overflow: hidden; padding: clamp(7px, 2cqh, 14px) clamp(10px, 3cqh, 22px) clamp(8px, 2.2cqh, 15px); text-align: center;
+        color: var(--k-ink); background: var(--k-gray); border: 4px solid var(--k-ink); border-radius: 4px; box-shadow: 0 4px 0 var(--k-purple); }
+      #panel.abajo .box-head { margin: 0; padding: 0; font-family: 'Press Start 2P', monospace; font-size: clamp(8px, 2.5cqh, 15px); line-height: 1.4; letter-spacing: 0; text-align: center; text-transform: none; color: var(--k-purple); background: none; }
+      #panel.abajo .box-body { padding: 0; }
+      #panel.abajo .felic { margin: clamp(2px, .7cqh, 6px) 0 clamp(5px, 1.5cqh, 11px); font-family: 'VT323', monospace; font-weight: 400; font-size: clamp(17px, 4.9cqh, 30px); line-height: 1; color: var(--k-ink); }
+      #panel.abajo p:empty { display: none; }
+      #panel.abajo .filas { display: flex; flex-wrap: wrap; gap: clamp(5px, 1.4cqh, 10px); justify-content: center; align-items: center; }
+      #panel.abajo .box .fs-btn { display: block; flex: 0 0 auto; text-decoration: none; text-align: center; white-space: nowrap; cursor: pointer; }
+      #panel.abajo .box .fs-btn.principal { flex: 1 1 100%; padding: clamp(7px, 1.9cqh, 12px) 14px; font-family: Helvetica, Arial, sans-serif; font-size: clamp(9px, 2.3cqh, 13px); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; white-space: normal;
+        color: #f4f4f4; background: var(--k-ink); border: 2px solid var(--k-ink); border-radius: 0; box-shadow: none; }
+      #panel.abajo .box .fs-btn.principal:hover, #panel.abajo .box .fs-btn.principal:focus-visible { background: var(--k-pink); border-color: var(--k-pink); outline: none; }
+      #panel.abajo .box .fs-btn.ghost { padding: clamp(6px, 1.8cqh, 11px) clamp(9px, 2.4cqh, 16px); font-family: 'Press Start 2P', monospace; font-size: clamp(7px, 1.9cqh, 11px); font-weight: 400; letter-spacing: 0; text-transform: none; line-height: 1.2;
+        color: var(--k-ink); background: var(--k-lav); border: 3px solid var(--k-ink); border-radius: 4px; box-shadow: 0 3px 0 var(--k-purple); }
+      #panel.abajo .box .fs-btn.ghost:hover, #panel.abajo .box .fs-btn.ghost:focus-visible { background: #cbbbee; outline: none; }
+      #panel.abajo .box .fs-btn.ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--k-purple); }
+      #panel .box { width: min(100%, 460px); max-height: 100%; overflow: auto; text-align: center; padding: clamp(10px, 2vw, 18px);
+        color: var(--k-ink); background: var(--k-gray); border: 4px solid var(--k-ink); border-radius: 6px; box-shadow: 0 5px 0 var(--k-purple); }
+      #panel h1 { margin: 0 0 6px; font-family: 'Press Start 2P', monospace; font-size: clamp(11px, 2.2vw, 18px); line-height: 1.5; color: var(--k-purple); }
+      #panel p { margin: 6px 0; font-size: clamp(17px, 2.5vw, 24px); line-height: 1.15; }
+      #panel .mute { color: #6f6880; font-size: clamp(15px, 2.1vw, 20px); }
+      #panel .ok { color: var(--k-purple); } #panel .aviso { color: var(--k-pink); }
+      #panel .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+      #panel button, #panel a.btn { font-family: 'Press Start 2P', monospace; font-size: clamp(9px, 1.5vw, 13px); padding: 11px 14px; cursor: pointer; text-decoration: none;
+        color: #fff; background: var(--k-purple); border: 3px solid var(--k-ink); border-radius: 4px; box-shadow: 0 3px 0 var(--k-ink); }
+      #panel button:hover, #panel a.btn:hover { background: var(--k-pink); }
+      #panel a.btn.sec, #panel button.sec { color: var(--k-ink); background: var(--k-lav); }
+      #panel a.btn.sec:hover, #panel button.sec:hover { background: #cbbbee; }
+      #panel button:active { transform: translateY(2px); }
+      .quien { color: var(--k-pink); }
+    </style>
+  </head>
+  <body>
+    <main id="wrap">
+      <canvas id="game" width="320" height="180" aria-label="Cumple de Ca7riel: corre a casa"></canvas>
+      <a class="salir" href="../index.html">← Free Spirits</a>
+      <button class="ctl" id="b-duck" type="button">AGACHAR</button>
+      <button class="ctl" id="b-jump" type="button">SALTAR</button>
+      <div id="panel"><div class="box" id="box"></div></div>
+    </main>
+    <div id="cardmodal" class="hidden"></div>
+    <script src="../cards.js"></script>
+    <script src="carta-especial.js"></script>
+    <script src="../album.js"></script>
+    <script src="../firebase-config.js"></script>
+    <script src="../cuenta.js"></script>
+    <script src="cumple.js"></script>
+  </body>
+</html>
