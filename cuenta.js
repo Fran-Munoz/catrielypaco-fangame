@@ -162,7 +162,18 @@
         }
       }),
       entrar: envolver(async (u, c) => {
-        await auth.signInWithEmailAndPassword(mail(u), c);
+        const correo = mail(u);
+        let quitar = () => {};
+        const sesionLista = new Promise((ok) => {
+          quitar = auth.onAuthStateChanged((x) => {
+            if (x && x.email === correo) ok();
+          });
+        });
+        try {
+          await Promise.race([auth.signInWithEmailAndPassword(correo, c), sesionLista]);
+        } finally {
+          quitar();
+        }
       }),
       salir: envolver(async () => {
         await auth.signOut();
@@ -210,9 +221,7 @@
   async function abrirSesion(u) {
     FSAlbum.adopt(u); // lo que jugó de invitado pasa a su álbum
     guardarSesion({ usuario: u });
-    try {
-      await sincronizar(u);
-    } catch (e) {}
+    sincronizar(u).catch(() => {});
   }
 
   function limpiarUsuario(t) {
@@ -247,11 +256,13 @@
     if (u) {
       sesion = { usuario: u };
       guardarSesion(sesion);
-      try {
-        const nube = await backend.pull(u);
-        FSAlbum.merge(u, nube.cartas);
-        if (nube.nombre) ponerNombreLocal(u, nube.nombre);
-      } catch (e) {}
+      backend
+        .pull(u)
+        .then((nube) => {
+          FSAlbum.merge(u, nube.cartas);
+          if (nube.nombre) ponerNombreLocal(u, nube.nombre);
+        })
+        .catch(() => {});
     } else if (guardada && guardada.invitado) sesion = guardada;
     else guardarSesion(null);
   })();

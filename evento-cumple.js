@@ -39,6 +39,7 @@
   css.textContent = `
     #evento-cumple { position: absolute; top: calc(3% + 46px); left: 50%; transform: translateX(-50%); width: min(44%, 400px); z-index: 7; }
     #evento-cumple.hidden { display: none; }
+    #tooltip { z-index: 9; }
     #evento-cumple .sep { height: 4px; }
     #evento-cumple .led, #evento-cumple a.led { position: relative; display: block; overflow: hidden; white-space: nowrap; text-decoration: none;
       padding: 3px 0 4px; font-family: 'VT323', monospace; font-size: clamp(16px, 2vw, 24px); line-height: 1; letter-spacing: .05em;

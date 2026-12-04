@@ -176,9 +176,7 @@
         await FSCuenta.entrar(usuario, $("i-clave").value);
         terminar();
       } catch (e) {
-        const v = $("i-clave").value;
         pantallaClave();
-        $("i-clave").value = v;
         err(e.message);
       }
     };

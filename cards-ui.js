@@ -32,6 +32,7 @@
   const isAndroid = /Android/i.test(navigator.userAgent);
 
   let view = null; // carta que se está mostrando
+  let session = 0;
   const images = {}; // imágenes ya generadas
 
   const track = (name) => window.track && window.track(name);
@@ -157,6 +158,8 @@
     FSCards.save(card);
     const result = album ? album.add(card, ig) : null; // solo guarda la primera vez
     track("carta-" + card.rarity);
+    const special = card.rarity !== "normal";
+    const mySession = ++session;
     const albumNote = result
       ? result.nueva
         ? '<p class="album-note nueva">¡Carta guardada en tu álbum!</p>'
@@ -187,6 +190,16 @@
               title="Descargar" aria-label="Descargar">${DOWNLOAD_ICON}</button>
             <button class="fs-btn" id="btn-share" type="button">Compartir</button>
           </div>
+          ${special ? `<div class="pop hidden" id="dl-sheet" role="dialog" aria-modal="true">
+            <div class="pop-box">
+              <p class="pop-title">Tu carta es especial</p>
+              <p class="pop-sub">Elige una opción<br />Se guardan 2 imágenes: frente y reverso</p>
+              <button class="fs-btn" data-kind="jpg" type="button"></button>
+              <button class="fs-btn gif" data-kind="gif" type="button"></button>
+              <div class="msg" id="pop-msg"></div>
+              <button class="fs-btn ghost" id="pop-close" type="button">Cerrar</button>
+            </div>
+          </div>` : ""}
           <div class="stack">
             ${album ? '<button class="fs-btn" id="btn-album" type="button">Ver mi álbum</button>' : ""}
             <button class="fs-btn ghost" id="btn-replay" type="button">Jugar de nuevo</button>
@@ -199,9 +212,9 @@
     const msg = modal.querySelector("#card-msg");
 
     // Las imágenes se preparan de antemano para que el botón responda al tiro
+    if (!special) {
     getImage(card, "front");
     getImage(card, "back");
-
     modal.querySelector("#btn-save").onclick = () => {
       track("carta-descargo");
       saveImage(card, view.side, msg);
@@ -212,6 +225,129 @@
       msg.textContent =
         result === "downloaded" ? "Guardada en tus descargas" : "";
     };
+    } else {
+      const sheet = modal.querySelector("#dl-sheet");
+      const popMsg = modal.querySelector("#pop-msg");
+      const shareBtn = modal.querySelector("#btn-share");
+      const animated = true;
+      const ready = {};
+      let vprog = 0;
+      const failed = {};
+      const alive = () => session === mySession && !modal.classList.contains("hidden");
+      let queue = Promise.resolve();
+      function prepare(key, make) {
+        queue = queue.then(async () => {
+          if (!alive()) return;
+          try {
+            ready[key] = await make();
+          } catch (e) {
+            failed[key] = true;
+          }
+          if (alive()) refresh();
+        });
+      }
+      const still = (side, format) => () =>
+        FSCards.toBlob(card, { side, format, story: false });
+      prepare("jpg-front", still("front", "jpeg"));
+      prepare("jpg-back", still("back", "jpeg"));
+      prepare("story-front", () => FSCards.toBlob(card, { side: "front", format: "jpeg" }));
+      prepare("story-back", () => FSCards.toBlob(card, { side: "back", format: "jpeg" }));
+      if (animated) {
+        if (FSCards.videoSupported())
+          prepare("video", () =>
+            FSCards.recordVideo(card, {
+              side: "front",
+              seconds: 8,
+              onProgress: (v) => {
+                vprog = v;
+                if (alive()) refresh();
+              },
+            }),
+          );
+        else failed.video = true;
+        prepare("gif-front", () => FSCards.toGif(card, { side: "front" }));
+        prepare("gif-back", () => FSCards.toGif(card, { side: "back" }));
+      }
+
+      const KINDS = {
+        jpg: { label: "JPG · imagen", keys: ["jpg-front", "jpg-back"] },
+        gif: { label: "GIF · se mueve", keys: ["gif-front", "gif-back"] },
+      };
+      const have = (keys) => keys.every((k) => ready[k]);
+      const broke = (keys) => keys.some((k) => failed[k]);
+
+      function refresh() {
+        sheet.querySelectorAll("[data-kind]").forEach((b) => {
+          const k = KINDS[b.dataset.kind];
+          const ok = have(k.keys);
+          b.disabled = !ok;
+          b.textContent =
+            k.label + (ok ? "" : broke(k.keys) ? " · no disponible" : " · preparando…");
+        });
+        const useVideo = animated && !failed.video;
+        const key = useVideo ? "video" : "story-" + view.side;
+        const ok = !!ready[key] || (useVideo && failed.video && !!ready["story-" + view.side]);
+        shareBtn.disabled = !ok;
+        shareBtn.textContent = ok ? "Compartir" : "Preparando para compartir…";
+        shareBtn.classList.toggle("busy", !ok);
+        const pct = ok ? 0 : useVideo ? Math.round(vprog * 100) : 0;
+        shareBtn.style.background = pct
+          ? "linear-gradient(90deg, #c8372d " + pct + "%, #1b1b1d " + pct + "%)"
+          : "";
+      }
+      refresh();
+      const sideTimer = setInterval(() => {
+        if (!alive()) return clearInterval(sideTimer);
+        refresh();
+      }, 400);
+
+      const target = () => (sheet.classList.contains("hidden") ? msg : popMsg);
+      const ok = (text) => {
+        const m = target();
+        m.className = "msg ok";
+        m.textContent = "✓ " + text;
+      };
+      const err = (text) => {
+        const m = target();
+        m.className = "msg";
+        m.textContent = text;
+      };
+
+      function saveKind(kind, out) {
+        const keys = KINDS[kind].keys;
+        if (!have(keys)) return;
+        track("carta-descargo");
+        track("carta-descargo-" + kind);
+        const files = keys.map((k, i) => ({
+          blob: ready[k],
+          name: FSCards.fileName(card, { side: i ? "back" : "front", blob: ready[k] }),
+        }));
+        deliver(files, out, ok, err);
+      }
+      modal.querySelector("#btn-save").onclick = () => {
+        popMsg.textContent = "";
+        sheet.classList.remove("hidden");
+        refresh();
+      };
+      modal.querySelector("#pop-close").onclick = () => sheet.classList.add("hidden");
+      sheet.addEventListener("click", (e) => {
+        if (e.target === sheet) sheet.classList.add("hidden");
+      });
+      sheet.querySelectorAll("[data-kind]").forEach((b) => {
+        b.onclick = () => saveKind(b.dataset.kind, popMsg);
+      });
+
+      shareBtn.onclick = () => {
+        const useVideo = animated && !failed.video;
+        const key = useVideo ? "video" : "story-" + view.side;
+        const blob = ready[key];
+        if (!blob) return;
+        track("carta-compartio");
+        const side = useVideo ? "front" : view.side;
+        const name = FSCards.fileName(card, { side, blob });
+        shareOne({ blob, name }, card, msg, ok, err);
+      };
+    }
     modal.querySelector("#btn-replay").onclick = () => closeModal(true);
     const albumBtn = modal.querySelector("#btn-album");
     if (albumBtn) {
@@ -302,6 +438,92 @@
     } else {
       msg.textContent = "Guardada en tus descargas";
     }
+  }
+
+  function download(file) {
+    const url = URL.createObjectURL(file.blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => {
+      link.remove();
+      URL.revokeObjectURL(url);
+    }, 60000);
+  }
+
+  function showImages(files) {
+    const urls = files.map((f) => URL.createObjectURL(f.blob));
+    const overlay = document.createElement("div");
+    overlay.className = "image-view";
+    overlay.innerHTML =
+      '<div class="imgs">' +
+      urls.map((u) => `<img src="${u}" alt="Tu carta" />`).join("") +
+      "</div><div>Mantén presionada cada imagen<br />y elige «Guardar» o «Descargar imagen»</div>" +
+      '<button class="fs-btn" type="button">Cerrar</button>';
+    overlay.querySelector("button").onclick = () => {
+      overlay.remove();
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+    document.body.appendChild(overlay);
+  }
+
+  function deliver(files, msg, ok, err) {
+    const names = files.length > 1 ? "Frente y reverso" : "Imagen";
+    const list = files.map(
+      (f) => new File([f.blob], f.name, { type: f.blob.type }),
+    );
+
+    if (isIOS) {
+      if (navigator.canShare && navigator.canShare({ files: list })) {
+        navigator
+          .share({ files: list })
+          .then(() => ok(names + " enviadas al menú de guardado"))
+          .catch((e) => {
+            if (e && e.name === "AbortError") msg.textContent = "";
+            else showImages(files);
+          });
+      } else showImages(files);
+      return;
+    }
+
+    files.forEach((f, i) => setTimeout(() => download(f), i * 600));
+    if (isAndroid) {
+      msg.className = "msg ok";
+      msg.innerHTML =
+        "✓ Descargando " +
+        names.toLowerCase() +
+        '… ¿no aparecen en tu galería? <u id="see-image" style="cursor:pointer">Ver imágenes</u>';
+      msg.querySelector("#see-image").onclick = () => showImages(files);
+    } else {
+      ok("Guardadas en tus descargas: " + names.toLowerCase());
+    }
+  }
+
+  function shareOne(file, card, msg, ok, err) {
+    const f = new File([file.blob], file.name, { type: file.blob.type });
+    const data = {
+      files: [f],
+      title: "Mi carta Free Spirits",
+      text: "¡Soy espíritu libre! " + card.serial,
+    };
+    if (navigator.canShare && navigator.canShare(data)) {
+      navigator
+        .share(data)
+        .then(() => ok("Listo para compartir"))
+        .catch((e) => {
+          if (e && e.name === "AbortError") msg.textContent = "";
+          else {
+            download(file);
+            ok("Guardado en tus descargas");
+          }
+        });
+      return;
+    }
+    download(file);
+    ok("Guardado en tus descargas: súbelo a tu historia");
   }
 
   openBtn.addEventListener("click", openModal);
