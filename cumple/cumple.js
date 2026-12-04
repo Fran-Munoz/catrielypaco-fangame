@@ -18,14 +18,14 @@
   /* ---------- AJUSTES (cámbialos libremente) ---------- */
   const CFG = {
     abreAt: "2026-12-05T00:00:00-03:00", // el sábado 5 de diciembre a las 00:00 (hora de Chile). null = siempre abierto
-    meta: 550, // metros hasta la casa
+    meta: 900, // metros hasta la casa
     velocidad: 14, // metros por segundo al partir: los primeros ~3 segundos van a esta velocidad para entender el juego
-    velocidadMax: 26, // velocidad al final (después de los primeros 3 s acelera rápido hasta aquí)
+    velocidadMax: 36, // velocidad al final (después de los primeros 3 s acelera rápido hasta aquí)
     inicioMetros: 42, // metros que dura la parte tranquila del comienzo (~3 s)
-    rampaMetros: 200, // en cuántos metros acelera hasta la velocidad máxima
+    rampaMetros: 650, // en cuántos metros acelera hasta la velocidad máxima
     brecha: 0.6, // distancia inicial a los fans (0 = te alcanzan, 1 = lejísimos)
-    golpe: 0.2, // cuánto se acercan los fans cuando chocas
-    esquive: 0.06, // cuánto se alejan cuando esquivas algo
+    golpe: 0.22, // cuánto se acercan los fans cuando chocas
+    esquive: 0.035, // cuánto se alejan cuando esquivas algo
     eventoId: "sabado-5-dic", // clave de la carta única de este evento (ver álbum → Cartas únicas)
   };
 
@@ -686,7 +686,7 @@
       prev2alto = false;
     const fin = (CFG.meta - 24) * PXM; // el último obstáculo queda cerca de la casa (sin tramo vacío al final)
     while (x < fin) {
-      const alto = r() < 0.4;
+      const alto = r() < 0.3 + 0.2 * (x / fin); // al final hay más obstáculos altos
       const pool = alto ? ["cartel", "ropa", "rama"] : ["tacho", "cono", "hidrante", "caja", "banca"];
       let t = pool[Math.floor(r() * pool.length)];
       if (t === prev) t = pool[(pool.indexOf(t) + 1) % pool.length];
@@ -696,11 +696,11 @@
       const prog = x / fin;
       // el hueco se mide en segundos de carrera: más seguidos que antes, pero siempre con tiempo de caer y volver a saltar
       const v = velAt(x / PXM);
-      // más desafiante: huecos cortos (el salto dura ~0,58 s, así que siempre se puede), y a veces dos obstáculos bajos casi pegados que se saltan de una
-      let seg = 0.62 + r() * 0.38 - 0.12 * prog + Math.max(0, 3 - obs.length) * 0.35;
+      // cada vez más seguidos, pero SIEMPRE con tiempo de caer y volver a saltar (un salto dura ~0,58 s): nunca hay un hueco imposible
+      let seg = 1.0 + r() * 0.3 - 0.38 * prog + Math.max(0, 3 - obs.length) * 0.35;
       if (alto) seg += 0.12; // después de agacharse, un poco más de aire
       if (prev2alto) seg += 0.12; // después de un obstáculo alto también
-      if (!alto && obs.length > 3 && r() < 0.22) seg = 0.26; // par pegado: un solo salto lo pasa
+      seg = Math.max(seg, 0.68); // mínimo de seguridad
       prev2alto = alto;
       const gap = v * PXM * seg;
       x += gap + TIPOS[t].w;
@@ -718,6 +718,11 @@
       obs,
       golpes: 0,
       esquives: 0,
+      racha: 0, // esquives seguidos sin chocar
+      avisoR: null, // cartel de racha (va aparte para no taparse)
+      aviso: null, // cartel temporal en pantalla {txt, t, c}
+      hito: 0,
+      techo: 1, // lo más lejos que pueden quedar los fans: baja en cada etapa (se ven acercarse)
       confeti: [],
       puertaX: 0,
       px: PX,
@@ -733,7 +738,14 @@
   function velocidad() {
     return velAt(G.dist) * (G.lento > 0 ? 0.55 : 1);
   }
+  let jumpUntil = 0;
+  function luzSalto() {
+    const b = $("b-jump");
+    if (!b) return;
+    b.classList.toggle("on", (estado === "play" && (G.y > 0 || G.vy > 0)) || performance.now() < jumpUntil);
+  }
   function saltar() {
+    jumpUntil = performance.now() + 220; luzSalto();
     if (estado === "play" && G.y === 0 && G.pose !== "duck") {
       G.vy = 262;
       G.pose = "jump";
@@ -786,6 +798,7 @@
           o.hit = true;
           g.brecha -= CFG.golpe;
           g.golpes++;
+          g.racha = 0;
           g.inv = 1.1;
           g.shake = 0.25;
           g.lento = 0.5;
@@ -795,12 +808,31 @@
         o.done = true;
         if (!o.hit) {
           g.esquives++;
-          g.brecha = Math.min(1, g.brecha + CFG.esquive);
+          g.racha++;
+          if (g.racha % 6 === 0) { // premio por racha: los fans se alejan un poco más
+            g.brecha = Math.min(g.techo, g.brecha + 0.1);
+            g.avisoR = { txt: "RACHA X" + g.racha + "!", t: 1.4, c: "#ffd6ec" };
+          }
+          g.brecha = Math.min(g.techo, g.brecha + CFG.esquive);
         }
       }
     }
+    // los fans corren más rápido: desde la mitad se acercan solos, y desde los 3/4 todavía más
+    const pr = g.dist / CFG.meta;
+    // tres tramos: cada uno aprieta más (30%, 55% y 75%)
+    if (pr > 0.3) g.brecha -= dt * (pr < 0.55 ? 0.009 : pr < 0.75 ? 0.018 : 0.03);
     g.brechaVista += (g.brecha - g.brechaVista) * Math.min(1, dt * 6);
     if (g.brecha <= 0) { perder(); return; }
+
+    const hitos = [[0.15, "VAS BIEN!", 1], [0.3, "LOS FANS SE ACERCAN!", 0.78], [0.55, "LOS FANS CORREN MAS!", 0.62], [0.75, "LOS FANS ACELERAN!", 0.48]];
+    if (g.hito < hitos.length && g.dist / CFG.meta >= hitos[g.hito][0]) {
+      g.aviso = { txt: hitos[g.hito][1], t: 2.6, c: "#d9cdf2" };
+      g.techo = hitos[g.hito][2]; // los fans se acercan de verdad: aparecen más cerca en pantalla
+      g.brecha = Math.min(g.brecha, g.techo);
+      g.hito++;
+    }
+    if (g.aviso) { g.aviso.t -= dt; if (g.aviso.t <= 0) g.aviso = null; }
+    if (g.avisoR) { g.avisoR.t -= dt; if (g.avisoR.t <= 0) g.avisoR = null; }
 
     // llegó a casa
     if (g.dist >= CFG.meta) {
@@ -871,6 +903,18 @@
     ctx.fillStyle = peligro ? (Math.floor(g.t * 8) % 2 ? "#ff3b3b" : "#ffb0b0") : b < 0.5 ? "#e8c25a" : "#b6e3a4";
     ctx.fillRect(34, 30, Math.round(w * b), 5);
     heart(129, 29, "#f3a0a6");
+    if (g.racha >= 3) text("RACHA X" + g.racha, 10, 42, "#ffd6ec", 1);
+    const banner = (a, y) => {
+      if (!a) return;
+      const w = a.txt.length * 8 - 2, x = Math.round((W - w) / 2);
+      ctx.globalAlpha = Math.min(1, a.t * 3); // entra y sale rápido
+      ctx.fillStyle = "rgba(43,36,51,.85)"; ctx.fillRect(x - 6, y, w + 12, 16);
+      ctx.fillStyle = "#7b5cb8"; ctx.fillRect(x - 6, y + 14, w + 12, 2);
+      text(a.txt, x, y + 4, a.c, 2);
+      ctx.globalAlpha = 1;
+    };
+    banner(g.aviso, 46); // avisos del recorrido (fans), bien visibles
+    banner(g.avisoR, 68); // rachas, debajo
   }
 
   /* ---------- Paneles ---------- */
@@ -1091,8 +1135,7 @@
     if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") agachar(false);
   });
   const j = $("b-jump"), d = $("b-duck");
-  j.addEventListener("pointerdown", (e) => { e.preventDefault(); j.classList.add("on"); saltar(); });
-    ["pointerup","pointercancel","pointerleave"].forEach((ev) => j.addEventListener(ev, () => j.classList.remove("on")));
+  j.addEventListener("pointerdown", (e) => { e.preventDefault(); saltar(); });
   d.addEventListener("pointerdown", (e) => { e.preventDefault(); agachar(true); });
   ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => d.addEventListener(ev, () => agachar(false)));
 
@@ -1106,6 +1149,7 @@
       else G.t += dt;
       for (const c of G.confeti) { c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > ALTO_FINAL) c.y = -4; }
     }
+    luzSalto();
     draw();
     requestAnimationFrame(loop);
   }
