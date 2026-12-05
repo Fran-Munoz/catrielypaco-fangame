@@ -673,7 +673,32 @@
     a.preload = "auto"; a.volume = SONIDO[k].volumen;
     EFECTOS[k] = a;
   });
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const BUFFERS = {};
+  let ac = null;
+  function iniciarEfectos() {
+    if (!AC) return;
+    if (!ac) {
+      try { ac = new AC(); } catch (e) { ac = null; return; }
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      Object.keys(EFECTOS).forEach((k) => {
+        fetch(SONIDO[k].archivo)
+          .then((r) => r.arrayBuffer())
+          .then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+          .then((buf) => { BUFFERS[k] = buf; })
+          .catch(() => {});
+      });
+    }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) => window.addEventListener(ev, iniciarEfectos, { passive: true }));
   function efecto(k) {
+    if (ac && BUFFERS[k] && ac.state === "running") {
+      const s = ac.createBufferSource(), v = ac.createGain();
+      s.buffer = BUFFERS[k]; v.gain.value = SONIDO[k].volumen;
+      s.connect(v); v.connect(ac.destination); s.start(0);
+      return;
+    }
     const a = EFECTOS[k];
     a.volume = SONIDO[k].volumen;
     irA(a, 0); sonar(a);
