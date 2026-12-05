@@ -18,7 +18,7 @@
   const SONIDO = {
     mcfly: { archivo: "sounds/mcfly.wav", volumen: 0.7, desde: 0, hasta: 0 },
     souvenir: { archivo: "sounds/souvenir.wav", volumen: 0.7, desde: 0, hasta: 0 },
-    fiumfium: { archivo: "sounds/fiumfium.wav", volumen: 0.2, desde: 0, hasta: 0 },
+    fiumfium: { archivo: "sounds/fiumfium.wav", volumen: 0.1, desde: 0, hasta: 0 },
     casa: { adelantoPx: 0, musicaBaja: 0.5, musicaSeDetieneA: 1, desvanece: 0.9 },
   };
 
