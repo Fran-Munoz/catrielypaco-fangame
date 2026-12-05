@@ -19,6 +19,9 @@
     mcfly: { archivo: "sounds/mcfly.wav", volumen: 0.7, desde: 0, hasta: 0 },
     souvenir: { archivo: "sounds/souvenir.wav", volumen: 0.7, desde: 0, hasta: 0 },
     fiumfium: { archivo: "sounds/fiumfium.wav", volumen: 0.1, desde: 0, hasta: 0 },
+    salto: { archivo: "sounds/salto.wav", volumen: 0.5 },
+    agacharse: { archivo: "sounds/agacharse.wav", volumen: 0.5 },
+    choque: { archivo: "sounds/choque.wav", volumen: 0.8 },
     casa: { adelantoPx: 0, musicaBaja: 0.5, musicaSeDetieneA: 1, desvanece: 0.9 },
   };
 
@@ -664,6 +667,22 @@
   }
   function sonarFiu() { irA(FIU, SONIDO.fiumfium.desde); sonar(FIU); }
   function callarFiu() { FIU.pause(); irA(FIU, SONIDO.fiumfium.desde); MUS.mcfly.volume = SONIDO.mcfly.volumen; }
+  const EFECTOS = {};
+  ["salto", "agacharse", "choque"].forEach((k) => {
+    const a = new Audio(SONIDO[k].archivo);
+    a.preload = "auto"; a.volume = SONIDO[k].volumen;
+    EFECTOS[k] = a;
+  });
+  function efecto(k) {
+    const a = EFECTOS[k];
+    a.volume = SONIDO[k].volumen;
+    irA(a, 0); sonar(a);
+  }
+  function reiniciarPista(nombre) {
+    const a = MUS[nombre];
+    a.pause(); irA(a, SONIDO[nombre].desde);
+    sinMusica = false;
+  }
   function mezclaCasa(dt) {
     const g = G;
     if (!g || g.fiuT == null) return;
@@ -763,9 +782,11 @@
     if (estado === "play" && G.y === 0 && G.pose !== "duck") {
       G.vy = 262;
       G.pose = "jump";
+      efecto("salto");
     }
   }
   function agachar(on) {
+    if (on && !keys.duck && estado === "play") efecto("agacharse");
     keys.duck = on;
     $("b-duck").classList.toggle("on", on);
   }
@@ -815,6 +836,7 @@
           g.inv = 1.1;
           g.shake = 0.25;
           g.lento = 0.5;
+          efecto("choque");
         }
         o.done = true;
       } else if (!o.done && bx + b.w < pb.x) {
@@ -970,8 +992,10 @@
   }
 
   function jugar() {
+    const reinicia = estado === "lost";
     nuevaPartida();
     estado = "play";
+    if (reinicia) reiniciarPista("mcfly");
     pista("mcfly");
     ocultar();
   }
