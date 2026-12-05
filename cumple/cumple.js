@@ -29,7 +29,7 @@
     SS = 4,
     ANCHO_FINAL = 420,
     ALTO_FINAL = 252,
-    GY = 146,
+    GY = 130,
     PXM = 9,
     PX = 104;
   const query = new URLSearchParams(location.search);
@@ -569,7 +569,7 @@
     ctx.fillStyle = "#e9d98a"; ctx.fillRect(272, 18, 4, 4);
 
     const ox = -((cam * 0.15) % TILE);
-    ctx.drawImage(SKY, ox, 40); ctx.drawImage(SKY, ox + TILE, 40);
+    ctx.drawImage(SKY, ox, 24); ctx.drawImage(SKY, ox + TILE, 24);
     const sx = -((cam * 0.45) % TILE);
     ctx.drawImage(SHOPS, sx, GY - 84 + 2); ctx.drawImage(SHOPS, sx + TILE, GY - 84 + 2);
 
