@@ -668,11 +668,7 @@
   function sonarFiu() { irA(FIU, SONIDO.fiumfium.desde); sonar(FIU); }
   function callarFiu() { FIU.pause(); irA(FIU, SONIDO.fiumfium.desde); MUS.mcfly.volume = SONIDO.mcfly.volumen; }
   const EFECTOS = {};
-  ["salto", "agacharse", "choque"].forEach((k) => {
-    const a = new Audio(SONIDO[k].archivo);
-    a.preload = "auto"; a.volume = SONIDO[k].volumen;
-    EFECTOS[k] = a;
-  });
+  const NOMBRES_EFECTOS = ["salto", "agacharse", "choque"];
   const AC = window.AudioContext || window.webkitAudioContext;
   const BUFFERS = {};
   let ac = null;
@@ -681,27 +677,34 @@
     if (!ac) {
       try { ac = new AC(); } catch (e) { ac = null; return; }
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-      Object.keys(EFECTOS).forEach((k) => {
+      NOMBRES_EFECTOS.forEach((k) => {
         fetch(SONIDO[k].archivo)
           .then((r) => r.arrayBuffer())
           .then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
           .then((buf) => { BUFFERS[k] = buf; })
           .catch(() => {});
       });
+      try {
+        const s0 = ac.createBufferSource(), v0 = ac.createGain();
+        s0.buffer = ac.createBuffer(1, 1, ac.sampleRate); v0.gain.value = 0;
+        s0.connect(v0); v0.connect(ac.destination); s0.start(0);
+      } catch (e) {}
     }
     if (ac.state === "suspended") ac.resume().catch(() => {});
   }
   ["pointerdown", "keydown", "touchstart"].forEach((ev) => window.addEventListener(ev, iniciarEfectos, { passive: true }));
   function efecto(k) {
+    if (!(SONIDO[k].volumen > 0)) return;
     if (ac && BUFFERS[k] && ac.state === "running") {
       const s = ac.createBufferSource(), v = ac.createGain();
       s.buffer = BUFFERS[k]; v.gain.value = SONIDO[k].volumen;
       s.connect(v); v.connect(ac.destination); s.start(0);
       return;
     }
-    const a = EFECTOS[k];
+    const a = EFECTOS[k] || (EFECTOS[k] = new Audio(SONIDO[k].archivo));
     a.volume = SONIDO[k].volumen;
-    irA(a, 0); sonar(a);
+    if (a.currentTime > 0) irA(a, 0);
+    sonar(a);
   }
   function reiniciarPista(nombre) {
     const a = MUS[nombre];
@@ -861,7 +864,7 @@
           g.inv = 1.1;
           g.shake = 0.25;
           g.lento = 0.5;
-          efecto("choque");
+          setTimeout(() => efecto("choque"), 0);
         }
         o.done = true;
       } else if (!o.done && bx + b.w < pb.x) {
