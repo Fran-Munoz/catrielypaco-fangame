@@ -132,6 +132,7 @@
     <script src="firebase-config.js"></script>
     <script src="cuenta.js"></script>
     <script src="inicio.js"></script>
+    <script src="eventos.js"></script>
     <script>      (function () {
         "use strict";
         var $ = function (id) { return document.getElementById(id); };
@@ -148,7 +149,7 @@
           { clave: "sabado-5-dic", titulo: "Sáb 5 dic", sub: "Evento" }
         ];
 
-        var EVENTO_DESDE = "2026-12-19T00:00:00-03:00";
+        var EVENTO_DESDE = (window.FSEventos && FSEventos.abreAt("toh")) || "2026-12-19T00:00:00-03:00";
         var MOSTRAR_EVENTO = (function () {
           if (/[?&]evento=1/.test(location.search)) return true;
           return Date.now() >= Date.parse(EVENTO_DESDE);

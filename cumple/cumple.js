@@ -1004,8 +1004,13 @@
   }
   const ABRE = CFG.abreAt ? Date.parse(CFG.abreAt) : 0;
   const EN_LOCAL = /^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname);
-  const abierto = () =>
-    query.get("cumple") === "cerrado" ? false : query.get("abierto") === "1" || EN_LOCAL || !ABRE || Date.now() >= ABRE;
+  const archivado = () => !!(window.FSEventos && FSEventos.archivado("cumple"));
+  const abierto = () => {
+    if (query.get("cumple") === "cerrado") return false;
+    if (query.get("abierto") === "1" || EN_LOCAL) return true;
+    if (archivado()) return false;
+    return !ABRE || Date.now() >= ABRE;
+  };
 
   function pantallaInicio() {
     estado = "title";
