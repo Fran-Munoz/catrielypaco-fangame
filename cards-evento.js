@@ -500,6 +500,10 @@
       g.r(x0, y + 11, 3, 1, "#8a3b3b");
       g.p(x0 - 1, y + 10, "#8a3b3b");
       g.p(x0 + 3, y + 10, "#8a3b3b");
+    } else if (m === "tongue") {
+      g.r(x0 - 1, y + 10, 5, 1, "#6a1a26");
+      g.r(x0, y + 11, 3, 3, "#e46a7a");
+      g.p(x0 + 1, y + 12, "#b84a5e");
     } else g.r(x0, y + 11, 3, 1, "#8a3b3b");
   }
   function hairFront(g, o, w, y) {
@@ -530,14 +534,14 @@
       g.r(-7, y + 1, 15, 2, w.h);
       g.r(-7, y + 3, 2, 5, w.h);
       g.r(6, y + 3, 2, 5, w.h);
-      g.r(-9, y + 3, 3, 30, w.h);
-      g.r(7, y + 3, 3, 30, w.h);
+      g.r(o.slim ? -8 : -9, y + 3, 3, o.short ? 19 : 30, w.h);
+      g.r(o.slim ? 6 : 7, y + 3, 3, o.short ? 19 : 30, w.h);
       g.p(0, y + 1, w.sh);
       g.p(-1, y + 2, w.sh);
       g.p(1, y + 2, w.sh);
-      for (let i = 0; i < 4; i++) {
-        g.r(-8, y + 6 + i * 7, 1, 3, w.hi);
-        g.r(8, y + 9 + i * 7, 1, 3, w.hi);
+      for (let i = 0; i < (o.short ? 1 : 4); i++) {
+        g.r(o.slim ? -7 : -8, y + 6 + i * 7, 1, 3, w.hi);
+        g.r(o.slim ? 7 : 8, y + 9 + i * 7, 1, 3, w.hi);
       }
       g.p(-4, y, w.hi);
       g.p(3, y - 1, w.hi);
@@ -648,17 +652,15 @@
       g.p(-7, y + 7, "#4a3418");
       g.p(7, y + 7, "#4a3418");
     } else if (o.glasses && o.who === "paco") {
-      // lentes finos y claros: se ven los ojos
+      // lentes finos dorados: se ven los ojos
       eyes(g, o, y, false);
       [-6, 2].forEach((lx) => {
-        g.r(lx, y + 6, 5, 1, "#c9ccd6");
-        g.r(lx, y + 9, 5, 1, "#c9ccd6");
-        g.r(lx, y + 7, 1, 2, "#c9ccd6");
-        g.r(lx + 4, y + 7, 1, 2, "#c9ccd6");
+        g.r(lx, y + 6, 5, 1, "#d9a838");
+        g.r(lx, y + 7, 1, 3, "#d9a838");
+        g.r(lx + 4, y + 7, 1, 3, "#d9a838");
       });
-      g.r(-1, y + 7, 3, 1, "#c9ccd6");
-      g.p(-7, y + 7, "#c9ccd6");
-      g.p(7, y + 7, "#c9ccd6");
+      g.r(-1, y + 7, 3, 1, "#d9a838");
+      g.p(-7, y + 7, "#d9a838");
     } else if (o.glasses) {
       g.r(-6, y + 6, 5, 4, "#e6f0f4");
       g.r(2, y + 6, 5, 4, "#e6f0f4");
@@ -677,6 +679,25 @@
       g.r(5, y + 10, 1, 2, "#7ac4d8");
     }
     hairFront(g, o, w, y);
+    if (o.choker) {
+      g.r(-4, y + 14, 9, 2, "#f6f4ee");
+      g.r(-4, y + 16, 9, 1, "#cfd6e0");
+      g.p(0, y + 14, "#bfe4ff");
+      g.p(-2, y + 15, "#bfe4ff");
+      g.p(2, y + 15, "#bfe4ff");
+    }
+    if (o.who === "paco" && !o.hood && !o.turban) {
+      g.p(8, y + 8, "#ffe27a");
+      g.p(8, y + 9, "#e0a82a");
+    }
+    if (o.who === "ca" && !o.hood && !o.turban) {
+      [-9, 8].forEach((cx) => {
+        g.p(cx, y + 8, "#eef1f5");
+        g.p(cx - 1, y + 9, "#c4c9d2");
+        g.p(cx + 1, y + 9, "#c4c9d2");
+        g.p(cx, y + 10, "#aab0bc");
+      });
+    }
     if (o.hat) hat(g, y, o.hat);
   }
   function headBack(g, o) {
@@ -697,10 +718,16 @@
         g.p(-6 + Math.floor(cellRand(i, 5, 2) * 13), y + Math.floor(cellRand(i, 6, 2) * 12), w.hi);
       g.p(-1, y + 20, w.hi);
       g.p(1, y + 23, w.hi);
+      [-9, 9].forEach((cx) => {
+        g.p(cx, y + 9, "#eef1f5");
+        g.p(cx - 1, y + 10, "#c4c9d2");
+        g.p(cx + 1, y + 10, "#c4c9d2");
+        g.p(cx, y + 11, "#aab0bc");
+      });
     } else if (o.who === "kg") {
       g.r(-7, y - 1, 15, 3, w.h);
-      g.r(-8, y + 2, 17, 32, w.h);
-      for (let i = 0; i < 10; i++) g.r(-6 + i * 1 + (i % 3), y + 4 + i * 3, 1, 2, w.hi);
+      g.r(o.slim ? -7 : -8, y + 2, o.slim ? 15 : 17, o.short ? 20 : 32, w.h);
+      for (let i = 0; i < (o.short ? 5 : 10); i++) g.r(-6 + i * 1 + (i % 3), y + 4 + i * 3, 1, 2, w.hi);
     } else if (o.who === "mal") {
       g.r(-7, y - 1, 15, 3, w.h);
       g.r(-7, y + 2, 15, 8, w.h);
@@ -719,6 +746,8 @@
       g.p(2, y + 3, w.hi);
       g.p(-7, y + 7, sk);
       g.p(7, y + 7, sk);
+      g.p(-7, y + 8, "#ffd84a");
+      g.p(-7, y + 9, "#e0a82a");
     } else {
       g.r(-7, y - 1, 15, 14, o.hc || "#6a4a30");
       g.r(-1, y + 12, 3, 16, o.hc || "#6a4a30");
@@ -756,7 +785,7 @@
     }
     if (o.glasses === true) {
       // lentes finos de Paco (diseño original): marco claro, lente transparente, patilla a la oreja
-      const fc = "#c9ccd6";
+      const fc = "#d9a838";
       g.r(0, y + 6, 6, 1, fc);
       g.r(0, y + 10, 6, 1, fc);
       g.r(0, y + 7, 1, 3, fc);
@@ -796,6 +825,16 @@
       g.r(-8, y + 15, 4, 2, "#8a3a2a"); // puntas rojizas del pelo
       g.p(-9, y + 12, "#8a3a2a");
     }
+    if (o.who === "paco" && !o.hood && !o.turban) {
+      g.p(-3, y + 10, "#ffd84a");
+      g.p(-3, y + 11, "#e0a82a");
+    }
+    if (o.who === "ca" && !o.hood && !o.turban) {
+      g.p(-3, y + 10, "#eef1f5");
+      g.p(-4, y + 11, "#c4c9d2");
+      g.p(-2, y + 11, "#c4c9d2");
+      g.p(-3, y + 12, "#aab0bc");
+    }
     if (o.necklace) {
       g.r(-3, y + 14, 8, 1, "#d8b04a"); // cadena dorada
       g.r(-2, y + 15, 6, 1, "#b88a2c");
@@ -804,16 +843,29 @@
     if (o.hat) hat(g, y, o.hat);
   }
   function hat(g, y, col) {
-    const c = col === true ? "#6fa8c8" : col,
-      d = "#4a86a8";
-    g.r(-7, y - 3, 15, 5, c);
-    g.r(-6, y - 4, 13, 1, c);
-    g.r(-9, y + 2, 19, 2, d);
-    g.r(-8, y + 4, 17, 1, "#3a6a85");
-    g.r(-7, y, 15, 1, "#ffffff");
-    g.p(-3, y - 3, "#a9d3e8");
-    g.p(-2, y - 3, "#a9d3e8");
-    g.p(3, y - 2, "#a9d3e8");
+    const top = col === true ? "#f4f7fb" : col,
+      c = "#75aadb",
+      l = "#a9cdea",
+      d = "#5f93c4",
+      m = "#4f86b8",
+      e = "#3a6a95",
+      sun = "#f6c43a";
+    g.r(-3, y - 6, 7, 1, top);
+    g.r(-5, y - 5, 11, 1, top);
+    g.r(-6, y - 4, 13, 1, top);
+    g.r(-7, y - 3, 15, 1, top);
+    g.r(-1, y - 5, 3, 1, sun);
+    g.r(-2, y - 4, 5, 1, sun);
+    g.r(-1, y - 3, 3, 1, sun);
+    g.r(-7, y - 2, 15, 2, c);
+    g.r(-7, y, 15, 1, l);
+    g.r(-8, y + 1, 17, 1, d);
+    g.r(-9, y + 2, 19, 1, m);
+    g.r(-10, y + 3, 21, 1, e);
+    g.r(-10, y + 4, 3, 1, e);
+    g.r(8, y + 4, 3, 1, e);
+    g.r(-10, y + 5, 2, 1, e);
+    g.r(9, y + 5, 2, 1, e);
   }
   function turban(g, y, w, o) {
     g.r(-7, y - 2, 15, 6, "#f4f4f4");
@@ -1051,28 +1103,38 @@
     },
     // Karol G (evento): vestido largo blanco drapeado, hombros descubiertos
     gown(g, o, dir) {
-      const sk = o.skin || SK;
-      g.r(-7, -12, 15, 12, "#f6f4ee");
-      g.r(-8, -5, 17, 5, "#f0ede6");
-      g.r(-9, -2, 19, 2, "#e4e0d6");
-      g.r(3, -12, 4, 12, "#e8e4da");
+      const sk = o.skin || SK,
+        n = o.slim ? 2 : 0;
+      g.r(-7 + n, -12, 15 - 2 * n, 12, "#f6f4ee");
+      g.r(-8 + n, -5, 17 - 2 * n, 5, "#f0ede6");
+      g.r(-9 + n, -2, 19 - 2 * n, 2, "#e4e0d6");
+      g.r(3 - n, -12, 4 - (n ? 1 : 0), 12, "#e8e4da");
       g.r(-3, -10, 1, 9, "#e4e0d6");
       g.r(1, -9, 1, 8, "#e4e0d6");
-      g.r(-6, -23, 13, 4, sk);
-      g.r(-5, -24, 11, 1, sk);
-      g.r(-6, -19, 13, 8, "#f6f4ee");
-      g.r(-6, -19, 13, 1, "#ffffff");
-      g.r(-6, -13, 13, 2, "#e8e4da");
+      g.r(-6 + n, -23, 13 - 2 * n, 4, sk);
+      g.r(-5 + n, -24, 11 - 2 * n, 1, sk);
+      g.r(-6 + n, -19, 13 - 2 * n, 8, "#f6f4ee");
+      g.r(-6 + n, -19, 13 - 2 * n, 1, "#ffffff");
+      g.r(-6 + n, -13, 13 - 2 * n, 2, "#e8e4da");
       g.r(-1, -18, 1, 5, "#e4e0d6");
-      g.p(-4, -13, "#cfd6e0");
-      g.p(-3, -12, "#cfd6e0");
-      g.p(-4, -12, "#aab4c4");
-      g.r(-8, -22, 3, 14, "#ecebe6"); // drapeado sobre el brazo
-      g.r(-8, -22, 1, 14, "#dcd8ce");
-      armsDraw(g, o.arms || "down", sk, sk, {});
-      g.p(-9, -12, "#cfd6e0"); // pulsera
-      g.p(9, -12, "#cfd6e0");
-      g.p(9, -15, "#6a4a30"); // tatuaje (mariposa)
+      g.p(-4 + n, -13, "#cfd6e0");
+      g.p(-3 + n, -12, "#cfd6e0");
+      g.p(-4 + n, -12, "#aab4c4");
+      if (o.slim) {
+        g.l(-4, -21, -6, -8, sk, 2);
+        g.l(4, -21, 6, -8, sk, 2);
+        g.r(-7, -9, 3, 3, sk);
+        g.r(5, -9, 3, 3, sk);
+        g.p(-7, -10, "#cfd6e0");
+        g.p(7, -10, "#cfd6e0");
+      } else {
+        g.r(-8 + n, -22, 3, 14, "#ecebe6");
+        g.r(-8 + n, -22, 1, 14, "#dcd8ce");
+        armsDraw(g, o.arms || "down", sk, sk, {});
+        g.p(-9, -12, "#cfd6e0"); // pulsera
+        g.p(9, -12, "#cfd6e0");
+        g.p(9, -15, "#6a4a30"); // tatuaje (mariposa)
+      }
     },
     // Maluma (evento): camisa blanca, pantalón café acampanado con franja blanca, brazos cruzados con tatuajes
     maluma(g, o, dir) {
@@ -2920,7 +2982,7 @@
   // Plano cercano del desierto: Ca7riel y Paco besándose, Paco con la carterita y el sombrero de Cato volando
   (__FSE.escenasExtra = __FSE.escenasExtra || {}).desierto_beso = {
     id: "desierto_beso",
-    num: 12, // carta N°12 de la colección (título y tema provisorios)
+    num: 10, // carta N°12 de la colección (título y tema provisorios)
     title: "LAST KISS",
     sub: "BYE PAPOTA",
     who: ["ca", "paco"],
@@ -3339,10 +3401,389 @@
       if (a) destellos(g, t, NEON.concat([[100, 40, "#fff2c0"]]));
     },
   };
-  // las cartas N°1, 4, 6, 7 y 12 forman parte de la colección del evento
-  SC.push(__FSE.escenasExtra.alfombra, __FSE.escenasExtra.casino_cato, __FSE.escenasExtra.casino_paco, __FSE.escenasExtra.desierto_beso);
+  // Carta N°2 · BUSINESS CLASS: Ca7riel reclinado en primera clase, Paco dormido junto a la ventana
+  __FSE.escenasExtra.business = {
+    id: "business",
+    num: 2,
+    title: "CHAPULIN",
+    sub: "BUSINESS CLASS",
+    who: ["ca", "paco"],
+    accent: "#e8b93c",
+    bg(g, t, a) {
+      const dr = a ? Math.floor(t * 2) % 6 : 0;
+      g.vgrad(0, 0, 120, 100, ["#e8e4dc", "#ddd9d1", "#d0cbc2"], 8);
+      g.vgrad(0, 0, 120, 13, ["#d6d1c8", "#c6c1b8", "#b7b2a9"], 4);
+      g.r(0, 13, 120, 2, "#9d988f");
+      g.r(0, 15, 120, 1, "#f2eee6");
+      for (let x = 0; x < 120; x += 30) {
+        g.r(x, 0, 1, 13, "#a29d94");
+        g.r(x + 11, 7, 8, 3, "#8f8a82");
+        g.r(x + 12, 7, 6, 1, "#cfcac1");
+      }
+      [[20, 3], [50, 3], [80, 3], [110, 3]].forEach(([x, y]) => {
+        g.r(x, y, 4, 2, "#fff6cf");
+      });
+      const win = (cx, cy, shade) => {
+        g.e(cx, cy, 13, 9, "#8a857c");
+        g.e(cx, cy, 12, 8, "#f4f2ed");
+        g.e(cx, cy, 10, 6, "#4f9be8");
+        g.e(cx, cy + 1, 10, 5, "#78b6ee");
+        g.e(cx, cy + 3, 9, 3, "#a8d2f5");
+        const cl = ((dr + cx) % 12) - 6;
+        g.e(cx - 3 + cl, cy + 1, 4, 2, "#ffffff");
+        g.e(cx + 3 + cl, cy + 2, 3, 1, "#f1f7ff");
+        g.r(cx + 1, cy + 4, 8, 1, "#b8c0cc");
+        g.r(cx + 3, cy + 3, 6, 1, "#d8dee8");
+        g.r(cx - 11, cy - 8, 23, shade, "#e9e5dc");
+        g.r(cx - 11, cy - 8 + shade, 23, 1, "#bdb8ae");
+      };
+      win(18, 25, 5);
+      win(60, 25, 2);
+      win(102, 25, 3);
+      g.r(0, 43, 120, 1, "#c4bfb6");
+      g.r(0, 56, 120, 1, "#cdc8bf");
+      g.vgrad(0, 97, 120, 23, ["#1f2b5c", "#1a244e", "#151d40"], 4);
+      g.r(0, 97, 120, 1, "#34437f");
+      for (let x = 3; x < 120; x += 12) {
+        g.r(x, 102, 4, 1, "#c9a24a");
+        g.r(x + 5, 106, 3, 1, "#2c3a74");
+      }
+      g.r(3, 46, 3, 30, "#2a3454");
+      g.r(50, 46, 3, 30, "#2a3454");
+      g.r(6, 44, 44, 56, "#1b2236");
+      g.r(6, 44, 44, 2, "#3a4670");
+      g.r(6, 46, 1, 54, "#27304d");
+      g.r(49, 46, 1, 54, "#27304d");
+      g.r(15, 40, 26, 14, "#efeeea");
+      g.r(15, 40, 26, 1, "#ffffff");
+      g.r(15, 53, 26, 1, "#cfcdc6");
+      g.r(23, 44, 10, 2, "#c9a24a");
+      g.r(6, 94, 44, 8, "#262f4d");
+      g.r(6, 94, 44, 1, "#3a4670");
+      g.r(59, 46, 3, 30, "#2a3454");
+      g.r(106, 46, 3, 30, "#2a3454");
+      g.r(62, 44, 44, 56, "#1b2236");
+      g.r(62, 44, 44, 2, "#3a4670");
+      g.r(62, 46, 1, 54, "#27304d");
+      g.r(105, 46, 1, 54, "#27304d");
+      g.r(71, 40, 26, 14, "#efeeea");
+      g.r(71, 40, 26, 1, "#ffffff");
+      g.r(71, 53, 26, 1, "#cfcdc6");
+      g.r(79, 44, 10, 2, "#c9a24a");
+      g.r(62, 94, 44, 8, "#262f4d");
+      g.r(62, 94, 44, 1, "#3a4670");
+    },
+    fg(g, t, a) {
+      const tk = (s, ph) => (a ? Math.floor(t * s + (ph || 0)) : 0),
+        k = tk(1) % 2,
+        z = tk(2) % 4;
+      A(g, 28, 106, { scale: 2, who: "paco", outfit: "jacket", glasses: true, eyes: "closed", mouth: "line", arms: "down", dy: -k });
+      g.r(4, 78, 8, 6, "#d9d9d9");
+      A(g, 84, 112, { scale: 2, who: "ca", outfit: "blazer", hat: true, glasses: "sunwhite", necklace: true, mouth: "line", arms: { L: [-10, -12], R: [8, -16] }, skin: "#e2b088", dy: -k });
+      g.r(70, 84, 28, 2, "#2a2a32");
+      g.r(82, 83, 5, 4, "#c9ccd2");
+      g.r(102, 86, 8, 7, "#d9d9d9");
+      g.r(102, 86, 8, 1, "#ffffff");
+      const flute = (x, y, b) => {
+        g.r(x, y, 5, 1, "#ffffff");
+        g.r(x, y + 1, 5, 7, "#3c4a63");
+        g.r(x + 1, y + 1, 3, 7, "#f6cf4a");
+        g.r(x + 1, y + 1, 1, 7, "#fff3a8");
+        g.r(x + 3, y + 3, 1, 5, "#e0a92a");
+        g.r(x + 1, y + 8, 3, 1, "#3c4a63");
+        g.r(x + 2, y + 9, 1, 2, "#e8f0f8");
+        g.r(x - 1, y + 11, 7, 1, "#3c4a63");
+        g.r(x, y + 11, 5, 1, "#ffffff");
+        g.p(x + 2 + b, y + 3, "#ffffff");
+        g.p(x + 2 - b, y + 5, "#ffffff");
+        g.p(x + 2, y - 2 - b, "#ffffff");
+      };
+      const bb = a ? Math.floor(t * 3) % 2 : 0;
+      g.r(45, 90, 22, 3, "#e4e7ec");
+      g.r(45, 90, 22, 1, "#ffffff");
+      g.r(45, 93, 22, 1, "#8f95a1");
+      g.r(54, 94, 4, 6, "#6f7582");
+      g.r(51, 99, 10, 2, "#59606c");
+      flute(47, 78, bb);
+      flute(59, 78, 1 - bb);
+      g.r(99, 70 - k, 5, 8, "#14141a");
+      g.r(100, 71 - k, 3, 6, z < 2 ? "#8fd0ff" : "#c8e8ff");
+      if (a) {
+        const zs = [["z", 34, 40], ["z", 38, 33], ["z", 43, 27]];
+        for (let i = 0; i <= z % 3; i++) {
+          const [, zx, zy] = zs[i];
+          g.r(zx, zy, 4, 1, "#ffffff");
+          g.p(zx + 3, zy + 1, "#ffffff");
+          g.p(zx + 2, zy + 2, "#ffffff");
+          g.p(zx + 1, zy + 3, "#ffffff");
+          g.r(zx, zy + 4, 4, 1, "#ffffff");
+        }
+      }
+    },
+    ov(g, t, a) {
+      if (!a) return;
+      const n = Math.floor(t * 2) % 3;
+      g.p(20 + n * 3, 40, "#ffffff");
+    },
+  };
+  __FSE.escenasExtra.versace = {
+    id: "versace",
+    num: 3,
+    title: "AL GARETE",
+    sub: "AFTER PARTY",
+    who: ["ca", "paco"],
+    guest: ["kg"],
+    accent: "#e8b93c",
+    bg(g) {
+      SC.find((e) => e.id === "backstage").bg(g);
+      g.r(0, 54, 120, 44, "#0a080e");
+      const C = ["#ff4fa3", "#3ad0ff", "#ffd34d", "#8a5cff", "#ff7a3d"],
+        H = ["#7a2a58", "#1f6a88", "#8a7424", "#53409e", "#8a4a1c"];
+      for (let x = 4; x < 120; x += 12) {
+        const c = ((x - 4) / 12) % 5;
+        g.r(x, 0, 6, 3, C[c]);
+        g.r(x - 1, 3, 8, 2, H[c]);
+        g.r(x + 1, 5, 4, 2, H[c]);
+      }
+      [[16, 20, 0], [34, 14, 1], [54, 24, 2], [76, 12, 3], [96, 22, 4], [110, 40, 0], [10, 46, 1], [44, 40, 3], [68, 36, 4], [88, 48, 2], [24, 34, 2], [104, 12, 1], [60, 10, 0], [80, 30, 1], [118, 24, 3]].forEach(([x, y, c]) => {
+        g.e(x, y, 4, 4, H[c]);
+        g.e(x, y, 2, 2, C[c]);
+        g.p(x, y, "#ffffff");
+      });
+      [[26, 56, 3], [58, 52, 0], [92, 58, 1], [14, 64, 4], [106, 66, 2], [72, 66, 3]].forEach(([x, y, c]) => {
+        g.e(x, y, 5, 5, H[c]);
+        g.e(x, y, 3, 3, C[c]);
+      });
+      g.e(60, 104, 40, 4, "#2a1a3a");
+      g.e(30, 104, 14, 3, "#123344");
+      g.e(92, 104, 14, 3, "#40220f");
+    },
+    fg(g, t, a) {
+      const tk = (s, ph) => (a ? Math.floor(t * s + (ph || 0)) : 0),
+        k = tk(2) % 2,
+        w = tk(3) % 2;
+      A(g, 26, 112, { scale: 2, who: "ca", outfit: "blazer", hat: true, glasses: "sunwhite", necklace: true, mouth: "line", arms: "down", skin: "#e2b088", dy: -k });
+      A(g, 94, 112, { scale: 2, who: "paco", outfit: "jacket", glasses: true, mouth: "tongue", arms: { L: [-8, -12], R: [10, -9 + w] }, dy: -(tk(2, 1) % 2) });
+      A(g, 60, 114, { scale: 2, who: "kg", outfit: "gown", short: true, slim: true, choker: true, mouth: "smile", arms: "down", dy: -(tk(2, 2) % 2) });
+    },
+    ov(g, t, a) {
+      SC.find((e) => e.id === "backstage").ov(g, t, a);
+    },
+  };
+  __FSE.escenasExtra.botellas = {
+    id: "botellas",
+    num: 5,
+    title: "NO ME SIRVE MÁS",
+    sub: "GIMME MORE",
+    who: ["ca", "paco"],
+    accent: "#e8b93c",
+    bg(g) {
+      FSE.fondos.desierto(g, "medio");
+    },
+    fg(g, t, a) {
+      const tk = (s, ph) => (a ? Math.floor(t * s + (ph || 0)) : 0),
+        k = tk(2) % 2,
+        w = tk(3) % 2;
+      const botella = (hx, hy) => {
+        g.r(hx - 2, hy - 9, 5, 8, "#2f8a55");
+        g.r(hx - 2, hy - 9, 1, 8, "#8fe0b0");
+        g.r(hx + 1, hy - 8, 1, 6, "#1d5c38");
+        g.r(hx - 1, hy - 12, 3, 3, "#2f8a55");
+        g.r(hx - 1, hy - 12, 1, 3, "#8fe0b0");
+        g.r(hx - 1, hy - 14, 3, 2, "#efe6d0");
+        g.p(hx + 1, hy - 14, "#cfc4a8");
+      };
+      const HL = [[16, 76 - k], [56, 76 - k], [64, 76 - k], [104, 76 - k]];
+      A(g, 36, 112, { scale: 2, who: "ca", outfit: "blazer", hat: true, glasses: "sunwhite", necklace: true, mouth: "open", arms: { L: [-10, -18 + w], R: [10, -18 + w] }, skin: "#e2b088", dy: -k });
+      A(g, 84, 112, { scale: 2, who: "paco", outfit: "jacket", glasses: true, mouth: "laugh", arms: { L: [-10, -18 + w], R: [10, -18 + w] }, dy: -k });
+      HL.forEach(([hx, hy]) => botella(hx, hy + w * 2));
+    },
+    ov(g, t, a) {
+      const tk = (s, ph) => (a ? Math.floor(t * s + (ph || 0)) : 0),
+        k = tk(2) % 2,
+        w = tk(3) % 2;
+      [[16, 76 - k], [56, 76 - k], [64, 76 - k], [104, 76 - k]].forEach(([hx, hy], i) => {
+        const f = tk(5, i) % 3,
+          y = hy + w * 2;
+        g.r(hx - 2, y - 20, 5, 6, "#ff7a1a");
+        g.r(hx - 1, y - 22 - (f === 1 ? 1 : 0), 3, 3 + (f === 1 ? 1 : 0), "#ff7a1a");
+        g.r(hx - 1, y - 19, 3, 4, "#ffd34d");
+        g.p(hx, y - 24 - (f === 1 ? 1 : 0), "#ff9a3a");
+        if (f === 2) g.p(hx - 2, y - 22, "#ff7a1a");
+        if (f === 0) g.p(hx + 2, y - 22, "#ff7a1a");
+        g.p(hx, y - 16, "#ffffff");
+      });
+    },
+  };
+  __FSE.escenasExtra.casino_salto = {
+    id: "casino_salto",
+    num: 8,
+    title: "QUE VAMO A HACER ENTONCE",
+    sub: "CASINO · LAS VEGAS",
+    who: ["ca"],
+    accent: "#e8b93c",
+    bg(g) {
+      casinoBg(g, { lamps: [[60, 30, 5]] });
+      g.vgrad(0, 94, 120, 26, ["#cdbba3", "#b9a58d", "#a08c76"], 6);
+      g.r(0, 94, 120, 1, "#e0c890");
+      for (let y = 98; y < 120; y += 6)
+        for (let x = ((y - 98) / 6) % 2 ? 0 : 6; x < 120; x += 12) {
+          g.p(x, y, "#8a6a5a");
+          g.r(x - 1, y + 1, 3, 1, "#a8806a");
+          g.p(x, y + 2, "#8a6a5a");
+        }
+      const slot = (x, y, w, h, c, d) => {
+        g.r(x, y, w, h, "#1a0f14");
+        g.r(x, y, w, 2, c);
+        g.r(x, y, 1, h, "#3a2028");
+        g.r(x + w - 1, y, 1, h, "#0e070a");
+        g.r(x + 2, y + 4, w - 4, 3, "#2a1520");
+        for (let i = 0; i < w - 6; i += 3) g.p(x + 3 + i, y + 5, i % 2 ? "#ffd34d" : "#ff4fa3");
+        g.r(x + 2, y + 9, w - 4, 14, "#07060c");
+        g.r(x + 3, y + 10, w - 6, 12, "#f4f0e4");
+        const rw = Math.floor((w - 8) / 3);
+        for (let i = 0; i < 3; i++) {
+          const rx = x + 4 + i * (rw + 1);
+          g.r(rx, y + 11, rw, 10, "#fffdf4");
+          g.r(rx + 1, y + 13, Math.max(1, rw - 2), 2, i === 1 ? "#d9192e" : "#1a1a22");
+          g.r(rx + 1, y + 17, Math.max(1, rw - 2), 2, i === 2 ? "#d9192e" : "#e8b93c");
+        }
+        g.r(x + 3, y + 26, w - 6, 2, "#8a5a1c");
+        for (let i = 0; i < 4; i++) g.r(x + 3 + i * Math.floor((w - 6) / 4), y + 30, 3, 3, i % 2 ? c : "#ffd34d");
+        g.r(x + 2, y + h - 8, w - 4, 6, "#0a0608");
+        g.r(x + 3, y + h - 7, w - 6, 1, "#3a2028");
+        if (d) {
+          g.r(x + w, y + 12, 2, 12, "#9a9aa4");
+          g.e(x + w + 1, y + 11, 2, 2, "#d9192e");
+        } else {
+          g.r(x - 2, y + 12, 2, 12, "#9a9aa4");
+          g.e(x - 1, y + 11, 2, 2, "#d9192e");
+        }
+      };
+      slot(0, 50, 24, 52, "#3ad0ff", 1);
+      slot(96, 50, 24, 52, "#ff4fa3", 0);
+      slot(22, 66, 18, 38, "#ffd34d", 1);
+      slot(80, 66, 18, 38, "#8a5cff", 0);
+    },
+    fg(g, t, a) {
+      const tk = (s, ph) => (a ? Math.floor(t * s + (ph || 0)) : 0),
+        j = a ? [0, 3, 6, 3][tk(4) % 4] : 4,
+        w = tk(3) % 2;
+      g.e(60, 113, 14 - Math.round(j / 2), 2, "#1c0408");
+      A(g, 60, 110, Object.assign({ scale: 2, who: "ca", outfit: "blazer", hat: true, glasses: "sunwhite", necklace: true, mouth: "open", arms: { L: [-17, -28 + (a ? w * 5 : 0)], R: [17, -28 + (a ? (1 - w) * 5 : 0)] }, skin: "#e2b088", dy: -j }, { dy: -j }));
+    },
+    ov(g, t, a) {
+      const n = a ? Math.floor(t * 4) : 0,
+        S = [[14, 40, "#ffd34d"], [28, 30, "#ff4fa3"], [96, 36, "#3ad0ff"], [108, 24, "#ffd34d"], [44, 20, "#8a5cff"], [78, 18, "#ff4fa3"], [18, 70, "#ffd34d"], [102, 62, "#ff4fa3"]];
+      S.forEach(([x, y, c], i) => {
+        const yy = (y + ((n + i * 3) % 6) * 2) % 90;
+        g.p(x, yy, c);
+        g.p(x + 1, yy, c);
+        g.p(x, yy + 1, "#ffffff");
+      });
+    },
+  };
+  __FSE.escenasExtra.escenario = {
+    id: "escenario",
+    num: 9,
+    title: "BETO'S HORNS",
+    sub: "CON FRED EN CDMX",
+    who: ["paco"],
+    accent: "#e8b93c",
+    bg(g) {
+      g.vgrad(0, 0, 120, 100, ["#2a0306", "#5c0a10", "#8a1018", "#6a0c12"], 10);
+      for (let x = 0; x < 140; x += 20) {
+        g.e(x, 6, 14, 10, "#3a0508");
+        g.e(x, 4, 13, 8, "#9a141c");
+        g.e(x - 3, 2, 7, 4, "#c8242c");
+        g.r(x - 1, 14, 2, 60, "#4a070c");
+        g.r(x + 8, 10, 1, 70, "#a81822");
+        g.r(x + 9, 10, 2, 70, "#4a070c");
+      }
+      for (let x = 10; x < 140; x += 20) g.e(x, 36, 13, 6, "#6a0c12");
+      for (let x = 0; x < 140; x += 20) g.e(x, 62, 14, 7, "#5a0a10");
+      g.e(60, 70, 60, 30, "#7a0c14");
+      for (let x = 2; x < 125; x += 8) {
+        const y = 72 + ((x * 7) % 5) * 2,
+          r = 4;
+        g.e(x, y, r, r, "#1c060b");
+        g.r(x - r - 1, y + r - 1, r * 2 + 2, 34, "#1c060b");
+        g.p(x - 1, y - r + 1, "#5a0a10");
+      }
+      for (let x = 6; x < 125; x += 11) {
+        const y = 80 + ((x * 3) % 4) * 2,
+          r = 5;
+        g.e(x, y, r, r, "#12040a");
+        g.r(x - r - 1, y + r - 1, r * 2 + 2, 30, "#12040a");
+        g.p(x - 2, y - r + 1, "#6a0c12");
+      }
+      [[22, 62, 1], [52, 66, -1], [70, 64, 1], [100, 62, -1], [60, 70, 1], [34, 68, -1]].forEach(([x, y, d]) => {
+        g.l(x, y + 12, x + d * 4, y + 2, "#1c060b", 2);
+        g.e(x + d * 4, y, 2, 2, "#1c060b");
+      });
+      const caras = [[6, 86, 5], [16, 82, 6], [27, 88, 5], [38, 84, 6], [84, 85, 6], [95, 89, 5], [106, 83, 6], [115, 88, 5], [72, 90, 4], [48, 90, 4]];
+      caras.forEach(([x, y, r]) => {
+        g.e(x, y, r, r, "#0a0306");
+        g.r(x - r, y + r - 1, r * 2, 22, "#0a0306");
+        g.p(x - 2, y - r + 1, "#6a0c12");
+        g.p(x - 1, y - r, "#8a1018");
+      });
+      [[16, 82, -1], [38, 84, 1], [84, 85, -1], [106, 83, 1], [6, 86, 1]].forEach(([x, y, d]) => {
+        const hx = x + d * 7,
+          hy = y - 9;
+        g.l(x + d * 3, y + 6, hx, hy + 3, "#0a0306", 3);
+        g.e(hx, hy, 2, 2, "#0a0306");
+        g.p(hx - 1, hy - 2, "#6a0c12");
+      });
+      [[11, 73], [114, 68], [30, 72], [92, 70], [46, 80], [78, 76], [102, 82], [22, 82], [68, 84], [118, 78]].forEach(([x, y]) => {
+        g.r(x - 2, y - 2, 5, 5, "#7a1a26");
+        g.r(x - 1, y - 1, 3, 3, "#ffd0d0");
+        g.r(x, y, 1, 1, "#ffffff");
+      });
+      g.r(0, 104, 120, 16, "#0d0608");
+      g.r(0, 104, 120, 2, "#3a3a44");
+      g.r(0, 106, 120, 1, "#1c1c22");
+      g.e(60, 113, 50, 4, "#4a070c");
+      g.e(60, 113, 34, 2, "#6a0c12");
+    },
+    fg(g, t, a) {
+      const tk = (s, ph) => (a ? Math.floor(t * s + (ph || 0)) : 0),
+        k = tk(2) % 2,
+        w = tk(3) % 2,
+        FY = 102,
+        c = g.ctx;
+      A(g, 60, FY, { scale: 2, who: "paco", outfit: "jacket", glasses: true, mouth: "open", arms: { L: [-13, -33 + w * 3], R: [7, -22] }, dy: -k });
+      g.l(66, FY - 49, 73, FY - 43, "#15151a", 3);
+      g.r(70, FY - 46, 5, 5, "#f0c8a0");
+      g.r(70, FY - 46, 1, 5, "#c89a70");
+      g.r(62, FY - 54, 6, 6, "#2e323c");
+      g.r(63, FY - 55, 4, 1, "#2e323c");
+      g.r(63, FY - 53, 4, 1, "#8a909c");
+      g.r(63, FY - 51, 4, 1, "#8a909c");
+      g.p(63, FY - 54, "#c4cad4");
+    },
+    ov(g, t, a) {
+      g.r(77, 99, 1, 5, "#0a0306");
+      if (!a) return;
+      const m = Math.floor(t * 4);
+      [[11, 73], [114, 68], [30, 72], [92, 70], [46, 80], [78, 76], [102, 82], [22, 82], [68, 84], [118, 78]].forEach(([x, y], i) => {
+        if ((m + i * 3) % 5 === 0) {
+          g.r(x - 3, y - 3, 7, 7, "#ffb0b0");
+          g.r(x - 1, y - 1, 3, 3, "#ffffff");
+        }
+      });
+      const n = Math.floor(t * 3) % 4,
+        P = [[98, 56], [22, 54], [104, 70], [12, 72]],
+        [x, y] = P[n];
+      g.r(x - 1, y - 1, 3, 3, "#ffffff");
+      g.p(x - 2, y, "#ffd0d0");
+      g.p(x + 2, y, "#ffd0d0");
+    },
+  };
+  // las cartas N°1, 2, 4, 6, 7 y 12 forman parte de la colección del evento
+  SC.push(__FSE.escenasExtra.alfombra, __FSE.escenasExtra.business, __FSE.escenasExtra.casino_cato, __FSE.escenasExtra.casino_paco, __FSE.escenasExtra.desierto_beso, __FSE.escenasExtra.versace, __FSE.escenasExtra.botellas, __FSE.escenasExtra.casino_salto, __FSE.escenasExtra.escenario);
   // el evento solo usa sus propias escenas: se descartan las del juego normal
-  SC.splice(0, SC.length - 5);
+  SC.splice(0, SC.length - 10);
   SC.sort((a, b) => (a.num || 99) - (b.num || 99));
 })();
 /* ---------------- Render del arte (fondo + figuras con contorno + overlay) ---------------- */
@@ -3889,25 +4330,50 @@
     }
     return fx;
   }
+  const IRI = ["#ffc9e8", "#d2c4ff", "#bfe3ff", "#c4ffe9", "#fff1c2", "#ffd0cf"].map((h) => hex(h));
+  function iri(k) {
+    const n = IRI.length,
+      m = ((k % n) + n) % n,
+      a = IRI[Math.floor(m)],
+      b = IRI[(Math.floor(m) + 1) % n],
+      f = m - Math.floor(m);
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
   function applyFoil(ctx, rar, t, tilt) {
     const L = layer(),
       d = L.data.data,
-      phase = t * (rar === "animated" ? 0.8 : 0.2) + tilt * 3;
+      holo = rar === "holo",
+      phase = t * (rar === "animated" ? 0.8 : holo ? 0.3 : 0.2) + tilt * 3,
+      bc = ((((t * 0.45 + tilt * 0.8) % 1.8) + 1.8) % 1.8 - 0.4) * (CW + CH * 0.6),
+      BW = 34;
     for (let y = 0; y < CH; y++)
       for (let x = 0; x < CW; x++) {
-        const i = (y * CW + x) * 4,
-          k = (x * 0.8 + y * 1.3) / 22 + phase,
-          idx = ((Math.floor(k) % 6) + 6) % 6,
+        const i = (y * CW + x) * 4;
+        let rgb, a;
+        if (holo) {
+          rgb = iri((x * 0.7 + y * 1.1) / 38 + phase);
+          a = (x + y) & 1 ? 85 : 52;
+          const dist = x + y * 0.6 - bc;
+          if (Math.abs(dist) < BW) {
+            const f = 1 - Math.abs(dist) / BW;
+            rgb = iri((dist + BW) / 26 + phase * 0.6);
+            a = Math.max(a, Math.round(60 + f * f * 120));
+          }
+        } else {
+          const k = (x * 0.8 + y * 1.3) / 22 + phase,
+            idx = ((Math.floor(k) % 6) + 6) % 6;
           rgb = hex(PASTEL[idx]);
+          a = (x + y) & 1 ? 120 : 70;
+        }
         d[i] = rgb[0];
         d[i + 1] = rgb[1];
         d[i + 2] = rgb[2];
-        d[i + 3] = (x + y) & 1 ? 120 : 70;
+        d[i + 3] = a;
       }
     L.ctx.putImageData(L.data, 0, 0);
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = holo ? 0.9 : 0.6;
     ctx.drawImage(L.cv, 0, 0);
     ctx.restore();
   }
@@ -3943,13 +4409,28 @@
       }
     }
     ctx.restore();
-    const r = rng(hash32(card.serial));
-    for (let i = 0; i < 6; i++) {
+    const r = rng(hash32(card.serial)),
+      n = rar === "shiny" ? 34 : rar === "holo" ? 14 : 6;
+    if (rar === "shiny") {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = 0.14 + 0.06 * Math.sin(t * 2.4);
+      ctx.fillStyle = "#ffcf5a";
+      ctx.fillRect(0, 0, CW, CH);
+      ctx.restore();
+      for (let i = 0; i < 70; i++) {
+        const x = 4 + Math.floor(r() * (CW - 8)),
+          y = 6 + Math.floor(r() * (CH - 12)),
+          ph = (Math.sin(t * 5 + i * 2.3) + 1) / 2;
+        if (ph > 0.6) g.p(x, y, ph > 0.9 ? "#ffffff" : "#ffe27a");
+      }
+    }
+    for (let i = 0; i < n; i++) {
       const x = 10 + Math.floor(r() * (CW - 20)),
         y = 12 + Math.floor(r() * (CH - 24)),
         ph = (Math.sin(t * 3 + i * 1.7) + 1) / 2;
-      if (ph > 0.55) {
-        star(g, x, y, rar === "shiny" ? "#f0c050" : "#bfe3ff", ph > 0.85);
+      if (ph > (rar === "shiny" ? 0.35 : 0.55)) {
+        star(g, x, y, rar === "shiny" ? "#ffd24a" : "#bfe3ff", ph > (rar === "shiny" ? 0.7 : 0.85));
         g.p(x, y, "#ffffff");
       }
     }

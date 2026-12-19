@@ -146,17 +146,24 @@
 
   /* ---------------- Paso 2: la carta ---------------- */
 
+  let lastCard = null;
+
   function showCard(name, username, ig) {
     // El álbum es del usuario de Instagram; sin él, del invitado.
     const album = window.FSAlbum;
-    const card = FSCards.roll({
+    const extra = window.FS_CARD_OPTS ? window.FS_CARD_OPTS() : {};
+    const again = !!(extra.reuse && lastCard);
+    const card = again ? lastCard : FSCards.roll({
       username,
       name,
       pity: FSCards.pity(),
-      owned: album ? album.cards(ig) : [],
+      owned: album ? album.cards(ig).filter((c) => (c.album || "") === (extra.album || "")) : [],
+      luck: extra.luck || 0,
     });
-    FSCards.save(card);
-    const result = album ? album.add(card, ig) : null; // solo guarda la primera vez
+    if (extra.album) card.album = extra.album;
+    if (!again) FSCards.save(card);
+    lastCard = card;
+    const result = album && !again ? album.add(card, ig) : null; // solo guarda la primera vez
     track("carta-" + card.rarity);
     const special = card.rarity !== "normal";
     const mySession = ++session;
@@ -202,6 +209,7 @@
           </div>` : ""}
           <div class="stack">
             ${album ? '<button class="fs-btn" id="btn-album" type="button">Ver mi álbum</button>' : ""}
+            ${extra.album ? '<button class="fs-btn ghost" id="btn-volver" type="button">Volver</button>' : ""}
             <button class="fs-btn ghost" id="btn-replay" type="button">Jugar de nuevo</button>
           </div>
           <div class="msg" id="card-msg"></div>
@@ -349,6 +357,8 @@
       };
     }
     modal.querySelector("#btn-replay").onclick = () => closeModal(true);
+    const volverBtn = modal.querySelector("#btn-volver");
+    if (volverBtn) volverBtn.onclick = () => closeModal(false);
     const albumBtn = modal.querySelector("#btn-album");
     if (albumBtn) {
       albumBtn.onclick = () => {
@@ -356,7 +366,7 @@
         const params = [];
         if (!ig) params.push("invitado=1");
         if (result && result.nueva) params.push("nueva=" + card.serial);
-        location.href = "album.html" + (params.length ? "?" + params.join("&") : "");
+        location.href = (extra.album ? "../album.html" : "album.html") + (params.length ? "?" + params.join("&") : "");
       };
     }
 

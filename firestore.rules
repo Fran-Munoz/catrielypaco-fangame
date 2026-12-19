@@ -18,5 +18,87 @@ service cloud.firestore {
     match /albumes/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    function abierto() {
+      return request.time >= timestamp.date(2026, 12, 19) + duration.value(3, 'h')
+          && request.time < timestamp.date(2026, 12, 27) + duration.value(3, 'h');
+    }
+    function diaChile() {
+      let t = timestamp.value(request.time.toMillis() - 10800000);
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    function cierreRuta(id) {
+      return /databases/$(database)/documents/toth_cierres/$(id);
+    }
+    function intentoRuta(id) {
+      return /databases/$(database)/documents/toth_intentos/$(id);
+    }
+    function usuarioRuta(nombre) {
+      return /databases/$(database)/documents/usuarios/$(nombre);
+    }
+
+    match /toth_intentos/{id} {
+      allow get, list: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['usuario', 'uid', 'juego', 'dia', 'n', 'inicio'])
+                    && request.resource.data.uid == request.auth.uid
+                    && get(usuarioRuta(request.resource.data.usuario)).data.uid == request.auth.uid
+                    && request.resource.data.juego in ['vegas', 'quema', 'avion', 'dj']
+                    && request.resource.data.n in [1, 2, 3]
+                    && request.resource.data.dia == diaChile()
+                    && id == request.resource.data.usuario + '_' + request.resource.data.juego + '_' + string(request.resource.data.dia) + '_' + string(request.resource.data.n)
+                    && request.resource.data.inicio == request.time
+                    && abierto();
+      allow update, delete: if false;
+    }
+
+    match /toth_cierres/{id} {
+      allow read, update, delete: if false;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['usuario', 'uid', 'juego', 'puntos', 'intento', 'termino'])
+                    && request.resource.data.intento == id
+                    && request.resource.data.uid == request.auth.uid
+                    && exists(intentoRuta(id))
+                    && get(intentoRuta(id)).data.uid == request.auth.uid
+                    && get(intentoRuta(id)).data.usuario == request.resource.data.usuario
+                    && get(intentoRuta(id)).data.juego == request.resource.data.juego
+                    && request.resource.data.puntos is int
+                    && request.resource.data.puntos >= 10
+                    && request.resource.data.puntos <= 130
+                    && request.resource.data.termino == request.time
+                    && request.time >= get(intentoRuta(id)).data.inicio + duration.value(15, 's')
+                    && request.time <= get(intentoRuta(id)).data.inicio + duration.value(30, 'm')
+                    && abierto();
+    }
+
+    match /toth_ranking/{usuario} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['usuario', 'uid', 'puntos', 'partidas', 'alcanzado', 'ultimo'])
+                    && request.resource.data.usuario == usuario
+                    && request.resource.data.uid == request.auth.uid
+                    && get(usuarioRuta(usuario)).data.uid == request.auth.uid
+                    && !exists(cierreRuta(request.resource.data.ultimo))
+                    && existsAfter(cierreRuta(request.resource.data.ultimo))
+                    && getAfter(cierreRuta(request.resource.data.ultimo)).data.uid == request.auth.uid
+                    && getAfter(cierreRuta(request.resource.data.ultimo)).data.usuario == usuario
+                    && request.resource.data.puntos == getAfter(cierreRuta(request.resource.data.ultimo)).data.puntos
+                    && request.resource.data.partidas == 1
+                    && request.resource.data.alcanzado == request.time;
+      allow update: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['usuario', 'uid', 'puntos', 'partidas', 'alcanzado', 'ultimo'])
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.usuario == usuario
+                    && request.resource.data.uid == request.auth.uid
+                    && !exists(cierreRuta(request.resource.data.ultimo))
+                    && existsAfter(cierreRuta(request.resource.data.ultimo))
+                    && getAfter(cierreRuta(request.resource.data.ultimo)).data.uid == request.auth.uid
+                    && getAfter(cierreRuta(request.resource.data.ultimo)).data.usuario == usuario
+                    && request.resource.data.puntos == resource.data.puntos + getAfter(cierreRuta(request.resource.data.ultimo)).data.puntos
+                    && request.resource.data.partidas == resource.data.partidas + 1
+                    && request.resource.data.alcanzado == request.time;
+      allow delete: if false;
+    }
   }
 }
