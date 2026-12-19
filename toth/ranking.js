@@ -183,14 +183,14 @@
   const css = document.createElement("style");
   css.textContent = `
   .evr-chip { position: absolute; left: 2%; top: 3%; z-index: 7; display: flex; gap: 6px; }
-  .evr-b { font-family: 'VT323', monospace; font-size: clamp(14px, 1.8vw, 22px); color: #fff; cursor: pointer; padding: 2px 10px;
+  .evr-b { font-family: 'VT323', monospace; font-size: clamp(8px, 1.8cqw, 22px); color: #fff; cursor: pointer; padding: 2px 10px;
     background: rgba(18,6,36,.82); border: 2px solid #ffd34d; border-radius: 4px; }
   .evr-b:hover { background: rgba(60,20,100,.95); }
   .evr-b.pink { border-color: #ff4fa3; }
   .evr-modal { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8,2,20,.72); padding: 10px; }
   .evr-panel { width: min(94%, 520px); max-height: 94%; overflow: auto; box-sizing: border-box; padding: 14px 16px; color: #fff;
     background: #170a2b; border: 4px solid #ff4fa3; border-radius: 6px; box-shadow: 0 0 24px rgba(255,79,163,.5);
-    font-family: 'VT323', monospace; font-size: clamp(16px, 2vw, 24px); line-height: 1.15; }
+    font-family: 'VT323', monospace; font-size: clamp(10px, 2cqw, 24px); line-height: 1.15; }
   .evr-panel h2 { font-family: 'Press Start 2P', monospace; font-size: .62em; margin: 0 0 10px; color: #ffd34d; font-weight: normal; line-height: 1.5; }
   .evr-panel label { display: block; margin: 8px 0 2px; color: #ffd9f0; }
   .evr-panel input[type=text], .evr-panel input[type=password] { width: 100%; box-sizing: border-box; font: inherit; padding: 4px 8px; color: #fff; background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; }
@@ -204,7 +204,7 @@
   .evr-r .pt { color: #9dff6a; }
   .evr-prize { margin-top: 8px; padding: 4px 8px; background: #3a1a5a; border: 2px dashed #ff8ad0; border-radius: 4px; color: #ffd9f0; text-align: center; }
   .evr-toast { position: absolute; left: 50%; top: 10%; transform: translateX(-50%); z-index: 40; padding: 6px 14px; color: #170a2b; background: #ffd34d;
-    border: 3px solid #fff; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: clamp(9px, 1.4vw, 14px); box-shadow: 0 0 20px rgba(255,211,77,.8); }
+    border: 3px solid #fff; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: clamp(6px, 1.4cqw, 14px); box-shadow: 0 0 20px rgba(255,211,77,.8); }
   .evr-opts { display: grid; gap: 8px; margin-top: 10px; }
   .evr-opt { text-align: left; font: inherit; color: #fff; cursor: pointer; padding: 8px 12px; background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; display: grid; gap: 2px; }
   .evr-opt b { font-family: 'Press Start 2P', monospace; font-size: .6em; color: #ffd34d; font-weight: normal; line-height: 1.5; }
@@ -251,6 +251,8 @@
     if (modal) modal.remove();
     modal = null;
   }
+  let escribiendo = false;
+  const girado = () => window.matchMedia("(orientation: portrait) and (max-width: 900px)").matches;
   function openPanel(build) {
     closeModal();
     modal = el("div", "evr-modal");
@@ -258,7 +260,14 @@
     modal.appendChild(panel);
     modal.addEventListener("click", (e) => e.target === modal && closeModal());
     build(panel);
-    wrap.appendChild(modal);
+    if (escribiendo && girado()) {
+      modal.style.position = "fixed";
+      modal.style.zIndex = "9999";
+      panel.style.fontSize = "15px";
+      panel.style.width = "min(86%, 340px)";
+      panel.style.padding = "12px 14px";
+      document.body.appendChild(modal);
+    } else wrap.appendChild(modal);
   }
 
   let toastEl = null;
@@ -290,11 +299,14 @@
 
   function loginFlow(then, onCancel) {
     let user = "";
+    escribiendo = true;
     const volver = () => {
+      escribiendo = false;
       closeModal();
       if (onCancel) onCancel();
     };
     const hecho = () => {
+      escribiendo = false;
       closeModal();
       guest = false;
       refreshMe();

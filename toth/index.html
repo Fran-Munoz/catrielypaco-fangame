@@ -10,10 +10,11 @@
     <link rel="stylesheet" href="../cards.css" />
     <style>
       .hidden { display: none !important; }
+      html { background: #0a0414; }
       html, body { margin: 0; min-height: 100%; }
       body { min-height: 100vh; display: grid; place-items: center; padding: 12px; box-sizing: border-box;
         background: radial-gradient(circle at 50% 30%, #2a1450, #0a0414); color: #fff; font-family: 'VT323', monospace; }
-      #wrap { position: relative; width: min(96vw, 150vh); }
+      #wrap { position: relative; width: min(96vw, 150vh); width: min(96vw, 150dvh); container-type: inline-size; }
       @media (orientation: portrait) and (max-width: 900px) {
         body { padding: 0; }
         #wrap { position: fixed; top: 50%; left: 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); transform-origin: center center; overflow: hidden; }

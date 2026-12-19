@@ -25,19 +25,19 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  .evt-hub { position: absolute; left: 4%; right: 4%; bottom: 4%; z-index: 5; padding: 8px 10px; display: grid; gap: 6px;
+  .evt-hub { position: absolute; left: 50%; transform: translateX(-50%); width: min(90%, 760px); bottom: 3%; z-index: 5; padding: 6px 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px;
     background: rgba(18,6,36,.86); border: 3px solid #ff4fa3; border-radius: 4px; box-shadow: 0 0 18px rgba(255,79,163,.55); }
   .evt-g { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left;
-    padding: 3px 8px; color: #fff; background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; cursor: pointer;
-    font-family: 'VT323', monospace; font-size: clamp(15px, 1.8vw, 22px); line-height: 1; }
+    padding: 6px 8px; color: #fff; background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; cursor: pointer;
+    font-family: 'VT323', monospace; font-size: clamp(9px, 1.8cqw, 22px); line-height: 1; }
   .evt-g:hover:not(.soon) { background: #4a1f7a; }
   .evt-g.soon { opacity: .55; cursor: default; border-color: #7a6a9a; }
-  .evt-g .n { font-family: 'Press Start 2P', monospace; font-size: .6em; display: block; margin-bottom: 3px; color: #ffd34d; }
-  .evt-g .d { color: #e6d6ff; }
+  .evt-g .n { font-family: 'Press Start 2P', monospace; font-size: .74em; display: block; line-height: 1.4; color: #ffd34d; }
+  .evt-g .d { display: none; }
   .evt-g .tag { font-family: 'Press Start 2P', monospace; font-size: .5em; color: #ff8ad0; }
   .evt-pick { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8,2,20,.72); padding: 10px; }
-  .evt-pickp { width: min(94%, 460px); box-sizing: border-box; padding: 14px 16px; color: #fff; background: #170a2b; border: 4px solid #ff4fa3;
-    border-radius: 6px; box-shadow: 0 0 24px rgba(255,79,163,.5); font-family: 'VT323', monospace; font-size: clamp(16px, 2vw, 24px); text-align: center; }
+  .evt-pickp { max-height: 94%; overflow: auto; width: min(94%, 460px); box-sizing: border-box; padding: 14px 16px; color: #fff; background: #170a2b; border: 4px solid #ff4fa3;
+    border-radius: 6px; box-shadow: 0 0 24px rgba(255,79,163,.5); font-family: 'VT323', monospace; font-size: clamp(10px, 2cqw, 24px); text-align: center; }
   .evt-pickp h2 { font-family: 'Press Start 2P', monospace; font-size: .62em; margin: 0 0 12px; color: #ffd34d; font-weight: normal; line-height: 1.5; }
   .evt-pickrow { display: flex; gap: 12px; justify-content: center; }
   .evt-pickb { display: grid; justify-items: center; gap: 6px; padding: 10px 14px; color: #fff; cursor: pointer; font: inherit;
@@ -46,12 +46,12 @@
   .evt-pickb canvas { width: 72px; height: 108px; image-rendering: pixelated; }
   .evt-pickc { margin-top: 12px; font: inherit; color: #fff; cursor: pointer; padding: 2px 10px; background: rgba(18,6,36,.82); border: 2px solid #ffd34d; border-radius: 4px; }
   .evt-back { position: absolute; right: 2%; top: 3%; z-index: 6; padding: 2px 10px; color: #fff; cursor: pointer;
-    font-family: 'VT323', monospace; font-size: clamp(14px, 1.8vw, 22px); background: rgba(18,6,36,.75);
+    font-family: 'VT323', monospace; font-size: clamp(8px, 1.8cqw, 22px); background: rgba(18,6,36,.75);
     border: 2px solid #ff4fa3; border-radius: 4px; }
   .evt-back:hover { background: rgba(18,6,36,.95); }
   .evt-note { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); z-index: 5; color: #ffd9f0;
-    font-family: 'VT323', monospace; font-size: clamp(12px, 1.4vw, 18px); background: rgba(18,6,36,.55); padding: 1px 8px; border-radius: 3px; white-space: nowrap; }
-  .evt-prog { font-family: 'Press Start 2P', monospace; font-size: .5em; color: #ff8ad0; text-align: center; padding: 2px 0 4px; font-size: clamp(8px, 1vw, 12px); }
+    font-family: 'VT323', monospace; font-size: clamp(7px, 1.4cqw, 18px); background: rgba(18,6,36,.55); padding: 1px 8px; border-radius: 3px; white-space: nowrap; }
+  .evt-prog { grid-column: 1 / -1; font-family: 'Press Start 2P', monospace; font-size: .5em; color: #ff8ad0; text-align: center; padding: 2px 0 4px; font-size: clamp(6px, 1cqw, 12px); }
   .evt-g.done { border-color: #9dff6a; }
   .evt-g.done .tag { color: #9dff6a; }
   .evt-intro { text-align: left; }
@@ -65,7 +65,7 @@
   .evt-intro .k { text-align: center; color: #ffd9f0; font-size: .8em; margin-top: 6px; }
   .evt-final { position: absolute; left: 4%; right: 4%; bottom: 3%; z-index: 6; padding: 8px 12px; text-align: center; color: #fff;
     background: rgba(18,6,36,.9); border: 3px solid #ff4fa3; border-radius: 4px; box-shadow: 0 0 18px rgba(255,79,163,.55);
-    font-family: 'VT323', monospace; font-size: clamp(15px, 1.9vw, 24px); }
+    font-family: 'VT323', monospace; font-size: clamp(9px, 1.9cqw, 24px); }
   .evt-final h2 { font-family: 'Press Start 2P', monospace; font-size: .62em; margin: 0 0 6px; color: #ffd34d; font-weight: normal; line-height: 1.5; }
   .evt-final p { margin: 0 0 4px; color: #ffd9f0; }
   .evt-final .big { font-family: 'Press Start 2P', monospace; font-size: .6em; color: #9dff6a; margin: 4px 0; }
@@ -74,6 +74,7 @@
   .evt-fb.pink { background: #ff4fa3; }
   .evt-fb:hover:not(:disabled) { filter: brightness(1.2); }
   .evt-fb:disabled { opacity: .6; cursor: default; }
+  @container (max-width: 560px) { .evt-g { font-size: 12px; } .evt-g .tag { display: none; } .evt-pickb canvas { width: 48px; height: 72px; } .evt-hub { padding: 5px 7px; gap: 4px 6px; } .evt-intro ul { margin-bottom: 6px; } }
   `;
   document.head.appendChild(css);
 
@@ -2915,6 +2916,8 @@
         if (mode === "quema") hudQ();
         if (mode === "avion") hudA();
         if (mode === "dj") hudDj();
+        const gs = { vegas: V, quema: Q, avion: Z, dj: Dj }[mode];
+        note.style.visibility = gs && gs.st === "over" ? "hidden" : "visible";
       },
       destroy() {
         window.removeEventListener("keydown", onKey);
