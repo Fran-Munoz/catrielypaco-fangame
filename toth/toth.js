@@ -989,6 +989,13 @@
       else if (k === "ArrowRight" || k === "d" || k === "D") djk.kr = false;
     };
     window.addEventListener("keyup", onKeyUp);
+    const girado = () => window.matchMedia("(orientation: portrait) and (max-width: 900px)").matches;
+    const lx = (e) => (girado() ? e.clientY : e.clientX);
+    const ly = (e) => (girado() ? -e.clientX : e.clientY);
+    const derecha = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return girado() ? e.clientY - r.top > r.height / 2 : e.clientX - r.left > r.width / 2;
+    };
     let ptr = null;
     canvas.style.touchAction = "none";
     canvas.addEventListener("pointerdown", (e) => {
@@ -997,8 +1004,7 @@
         if (Dj.st === "over") {
           if (Dj.tt > (Dj.outcome === "lose" ? 90 : 60) && (Dj.rk !== "ranked" || Dj.ptsDone)) againDj();
         } else {
-          const r = canvas.getBoundingClientRect();
-          djp.set(e.pointerId, e.clientX - r.left > r.width / 2 ? 1 : -1);
+          djp.set(e.pointerId, derecha(e) ? 1 : -1);
           djCount();
           try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
         }
@@ -1012,28 +1018,27 @@
         if (Q.st === "over") {
           if (Q.t > 50 && (Q.rk !== "ranked" || Q.ptsDone)) againQ();
         } else {
-          const r = canvas.getBoundingClientRect();
-          qAct(e.clientX - r.left > r.width / 2);
+          qAct(derecha(e));
         }
         return;
       }
       if (mode !== "vegas") return;
-      ptr = { x: e.clientX, y: e.clientY, moved: false };
+      ptr = { x: lx(e), y: ly(e), moved: false };
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
     });
     canvas.addEventListener("pointermove", (e) => {
       if (!ptr || mode !== "vegas") return;
-      const dx = e.clientX - ptr.x,
-        dy = e.clientY - ptr.y;
+      const dx = lx(e) - ptr.x,
+        dy = ly(e) - ptr.y;
       if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) {
         laneMove(dx > 0 ? 1 : -1);
-        ptr.x = e.clientX;
-        ptr.y = e.clientY;
+        ptr.x = lx(e);
+        ptr.y = ly(e);
         ptr.moved = true;
       } else if (dy < -34 && Math.abs(dy) > Math.abs(dx)) {
         jumpV();
-        ptr.x = e.clientX;
-        ptr.y = e.clientY;
+        ptr.x = lx(e);
+        ptr.y = ly(e);
         ptr.moved = true;
       }
     });

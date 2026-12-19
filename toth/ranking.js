@@ -530,7 +530,27 @@
     });
   }
 
+  const AVISO_FIN = "toth_aviso_prueba_";
+  function avisoPrueba(then) {
+    openPanel((p) => {
+      p.appendChild(el("h2", "", "⚠️ MODO PRUEBA"));
+      p.appendChild(el("div", "", "Por ahora las partidas clasificatorias son de prueba."));
+      p.appendChild(el("div", "", "La competencia real empieza el sábado 19 de diciembre:"));
+      p.appendChild(el("div", "", "18:00 hrs en Chile y Argentina"));
+      p.appendChild(el("div", "", "15:00 hrs en México"));
+      const r = el("div", "evr-row");
+      const ok = el("button", "evr-b pink", "ENTENDIDO");
+      ok.addEventListener("click", () => {
+        store.set(AVISO_FIN + me.username, 1);
+        then();
+      });
+      r.appendChild(ok);
+      p.appendChild(r);
+    });
+  }
+
   function modeStep() {
+    if (me && !store.get(AVISO_FIN + me.username)) return avisoPrueba(modeStep);
     openPanel((p) => {
       p.appendChild(el("h2", "", me ? "HOLA, " + me.username.toUpperCase() : "MODO DE JUEGO"));
       p.appendChild(el("div", "", "¿Qué modo quieres?"));

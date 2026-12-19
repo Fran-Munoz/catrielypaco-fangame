@@ -14,6 +14,12 @@
       body { min-height: 100vh; display: grid; place-items: center; padding: 12px; box-sizing: border-box;
         background: radial-gradient(circle at 50% 30%, #2a1450, #0a0414); color: #fff; font-family: 'VT323', monospace; }
       #wrap { position: relative; width: min(96vw, 150vh); }
+      @media (orientation: portrait) and (max-width: 900px) {
+        body { padding: 0; }
+        #wrap { position: fixed; top: 50%; left: 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); transform-origin: center center; overflow: hidden; }
+        #game { width: 100%; height: 100%; touch-action: none; }
+        #wrap #fs-credito { top: auto; bottom: 1.5%; margin-top: 0; }
+      }
       #game { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges;
         border: 4px solid #170a2b; border-radius: 6px; box-shadow: 0 8px 0 #170a2b, 0 20px 40px rgba(0,0,0,.55); }
       .evt-exit { position: absolute; top: 3%; right: 2%; z-index: 7; padding: 2px 10px; color: #fff; text-decoration: none;
