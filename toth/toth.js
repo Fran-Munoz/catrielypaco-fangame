@@ -25,11 +25,11 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  .evt-hub { position: absolute; left: 50%; transform: translateX(-50%); width: min(90%, 760px); bottom: 3%; z-index: 5; padding: 6px 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px;
-    background: rgba(18,6,36,.86); border: 3px solid #ff4fa3; border-radius: 4px; box-shadow: 0 0 18px rgba(255,79,163,.55); }
+  .evt-hub { position: absolute; left: 50%; transform: translateX(-50%); width: min(90%, 760px); top: 53%; z-index: 5; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px;
+    background: rgba(18,6,36,.5); border: 3px solid rgba(255,79,163,.28); border-radius: 4px; box-shadow: 0 0 10px rgba(255,79,163,.15); }
   .evt-g { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left;
-    padding: 6px 8px; color: #fff; background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; cursor: pointer;
-    font-family: 'VT323', monospace; font-size: clamp(9px, 1.8cqw, 22px); line-height: 1; }
+    padding: 12px 10px; color: #fff; background: rgba(42,20,80,.55); border: 2px solid rgba(255,211,77,.3); border-radius: 4px; cursor: pointer;
+    font-family: 'VT323', monospace; font-size: clamp(10px, 2.2cqw, 26px); line-height: 1; }
   .evt-g:hover:not(.soon) { background: #4a1f7a; }
   .evt-g.soon { opacity: .55; cursor: default; border-color: #7a6a9a; }
   .evt-g .n { font-family: 'Press Start 2P', monospace; font-size: .74em; display: block; line-height: 1.4; color: #ffd34d; }
@@ -41,7 +41,7 @@
   .evt-pickp h2 { font-family: 'Press Start 2P', monospace; font-size: .62em; margin: 0 0 12px; color: #ffd34d; font-weight: normal; line-height: 1.5; }
   .evt-pickrow { display: flex; gap: 12px; justify-content: center; }
   .evt-pickb { display: grid; justify-items: center; gap: 6px; padding: 10px 14px; color: #fff; cursor: pointer; font: inherit;
-    background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; }
+    background: rgba(42,20,80,.55); border: 2px solid rgba(255,211,77,.3); border-radius: 4px; }
   .evt-pickb:hover { background: #4a1f7a; }
   .evt-pickb canvas { width: 72px; height: 108px; image-rendering: pixelated; }
   .evt-pickc { margin-top: 12px; font: inherit; color: #fff; cursor: pointer; padding: 2px 10px; background: rgba(18,6,36,.82); border: 2px solid #ffd34d; border-radius: 4px; }
@@ -70,11 +70,11 @@
   .evt-final p { margin: 0 0 4px; color: #ffd9f0; }
   .evt-final .big { font-family: 'Press Start 2P', monospace; font-size: .6em; color: #9dff6a; margin: 4px 0; }
   .evt-final .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
-  .evt-fb { padding: 4px 12px; color: #fff; cursor: pointer; background: #2a1450; border: 2px solid #ffd34d; border-radius: 4px; font: inherit; }
+  .evt-fb { padding: 4px 12px; color: #fff; cursor: pointer; background: rgba(42,20,80,.55); border: 2px solid rgba(255,211,77,.3); border-radius: 4px; font: inherit; }
   .evt-fb.pink { background: #ff4fa3; }
   .evt-fb:hover:not(:disabled) { filter: brightness(1.2); }
   .evt-fb:disabled { opacity: .6; cursor: default; }
-  @container (max-width: 560px) { .evt-g { font-size: 12px; } .evt-g .tag { display: none; } .evt-pickb canvas { width: 48px; height: 72px; } .evt-hub { padding: 5px 7px; gap: 4px 6px; } .evt-intro ul { margin-bottom: 6px; } }
+  @container (max-width: 560px) { .evt-g { font-size: 12px; padding: 9px 8px; gap: 6px; } .evt-g .tag { display: none; } .evt-pickb canvas { width: 48px; height: 72px; } .evt-hub { padding: 7px 8px; gap: 6px 8px; } .evt-intro ul { margin-bottom: 6px; } }
   `;
   document.head.appendChild(css);
 
@@ -1028,10 +1028,10 @@
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
     });
     canvas.addEventListener("pointermove", (e) => {
-      if (!ptr || mode !== "vegas") return;
+      if (!ptr || ptr.moved || mode !== "vegas") return;
       const dx = lx(e) - ptr.x,
         dy = ly(e) - ptr.y;
-      if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)) {
         laneMove(dx > 0 ? 1 : -1);
         ptr.x = lx(e);
         ptr.y = ly(e);
