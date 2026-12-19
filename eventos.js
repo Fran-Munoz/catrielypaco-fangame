@@ -18,7 +18,7 @@
         nombre: "TOP OF THE HILLS",
         abreAt: "2026-12-19T00:00:00-03:00",
         cierraAt: "",
-        cierraRankingAt: "2026-12-27T00:00:00-03:00",
+        cierraRankingAt: "2026-12-26T18:00:00-03:00",
         archivado: false,
         url: "toth/index.html",
         textoCerrado: "★ EVENTO ESPECIAL · {nombre} · EMPIEZA EL {cuando} · FALTAN {falta} ★",

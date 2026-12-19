@@ -542,16 +542,22 @@
     });
   }
 
-  const AVISO_FIN = "toth_aviso_prueba_";
+  const AVISO_FIN = "toth_aviso_oficial_";
   function avisoPrueba(then) {
     openPanel((p) => {
-      p.appendChild(el("h2", "", "⚠️ MODO PRUEBA"));
-      p.appendChild(el("div", "", "Por ahora las partidas clasificatorias son de prueba."));
-      p.appendChild(el("div", "", "La competencia real empieza el sábado 19 de diciembre:"));
+      p.appendChild(el("h2", "", "🏆 ¡YA EMPEZÓ LA COMPETENCIA!"));
+      p.appendChild(el("div", "", "Top of the Hills es oficial. Los puntos de las partidas clasificatorias ya cuentan para el ranking."));
+      p.appendChild(el("div", "", "• Tienes 3 partidas clasificatorias por día."));
+      p.appendChild(el("div", "", "• Cada partida son los 4 juegos, con 3 intentos en cada uno."));
+      p.appendChild(el("div", "", "• Ganas puntos al terminar cada juego."));
+      p.appendChild(el("div", "", "• Si sales a la mitad, se suman solo los puntos que llevas."));
+      p.appendChild(el("div", "", "• Si empatan, queda arriba quien llegó primero a ese puntaje."));
+      p.appendChild(el("div", "", "• Los 3 primeros del ranking ganan cartas especiales."));
+      p.appendChild(el("div", "", "El ranking cierra el sábado 26 de diciembre:"));
       p.appendChild(el("div", "", "18:00 hrs en Chile y Argentina"));
       p.appendChild(el("div", "", "15:00 hrs en México"));
       const r = el("div", "evr-row");
-      const ok = el("button", "evr-b pink", "ENTENDIDO");
+      const ok = el("button", "evr-b pink", "A JUGAR");
       ok.addEventListener("click", () => {
         store.set(AVISO_FIN + me.username, 1);
         then();
